@@ -35,8 +35,8 @@ def confined_file(root, name):
         fail("AEI005", "expected a single evidence filename")
     candidate = os.path.join(directory, leaf)
     resolved = os.path.realpath(candidate)
-    if resolved != candidate or not resolved.startswith(directory.rstrip(os.sep) + os.sep):
-        fail("AEI005", "evidence path crosses its selected directory")
+    if resolved != candidate or os.path.commonpath([directory, resolved]) != directory:
+        raise EvidenceError("AEI005", "evidence path crosses its selected directory")
     return Path(resolved)
 
 
@@ -48,7 +48,20 @@ def selected_file(value):
 
 def file_bytes(path):
     selected = selected_file(path)
-    with selected.open("rb") as stream:
+    # Pin the selected directory while opening its single regular child.
+    if os.name == "posix":
+        parent = os.open(selected.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            fd = os.open(os.path.basename(selected), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+        finally:
+            os.close(parent)
+    else:
+        directory = os.path.realpath(selected.parent)
+        filename = os.path.realpath(selected)
+        if not filename.startswith(directory + os.sep):
+            raise EvidenceError("AEI005", "evidence leaves selected directory")
+        fd = os.open(filename, os.O_RDONLY | os.O_BINARY)
+    with os.fdopen(fd, "rb") as stream:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
             fail("AEI005", "evidence must be a regular file")
         return stream.read()
@@ -414,17 +427,17 @@ def checked_copy(repo, name, data):
         fail("AEI108", "host writes require a fixed routing path")
     routing_root = repo / ".specify" / "runtime" / "autonomous-routing"
     directory = routing_root / os.path.basename(relative.parts[3])
+    if os.path.realpath(directory) != str(directory):
+        raise EvidenceError("AEI108", "redirected routing directory")
     target = confined_file(directory, relative.name)
-    if directory.resolve() != directory:
-        fail("AEI108", "redirected routing directory")
-    if target.resolve() != target or target.is_symlink():
-        fail("AEI108", "redirected routing path")
-    if target.exists():
-        if not target.is_file() or file_bytes(target) != data:
-            fail("AEI108", "prior attempt file differs")
-    else:
+    try:
+        prior = file_bytes(target)
+    except FileNotFoundError:
         write_atomic(repo, relative, data, create_only=True)
-    if target.resolve() != target or file_bytes(target) != data:
+    else:
+        if prior != data:
+            fail("AEI108", "prior attempt file differs")
+    if os.path.realpath(directory) != str(directory) or file_bytes(target) != data:
         fail("AEI108", "published artifact changed")
     return target
 
@@ -493,8 +506,6 @@ def handoff_command(args):
 
 
 def host_payload(args):
-    if not selected_file(args.result).is_file():
-        fail("AEI002", "missing or redirected result")
     raw = file_bytes(Path(args.result))
     result = load_json(Path(args.result), "read-only phase result")
     name = args.expected_payload
@@ -543,8 +554,6 @@ def validate_phase_fields(args, result, capture=False):
 
 def phase_command(args: argparse.Namespace) -> str:
     result_path = selected_file(args.result)
-    if result_path.is_symlink() or not result_path.is_file():
-        fail("AEI002", "missing or redirected result")
     raw = file_bytes(result_path)
     result = load_json(result_path, "phase result")
     expected = validate_phase_fields(args, result)
@@ -704,19 +713,24 @@ def write_atomic(repo, relative, data, create_only=False):
                 if kernel.GetFileAttributesW(str(directory_path)) & 0x400:
                     fail("AEI601", "State directory is a reparse point")
                 parent = directory_path
-            target_path = confined_file(parent, basename)
-            if not create_only and (not target_path.is_file() or kernel.GetFileAttributesW(str(target_path)) & 0x400):
-                fail("AEI601", "State target is missing or a reparse point")
-            temporary_path = confined_file(parent, temporary)
+            directory = os.path.realpath(parent)
+            target_path = os.path.realpath(confined_file(parent, basename))
+            temporary_path = os.path.realpath(confined_file(parent, temporary))
+            if not target_path.startswith(directory + os.sep):
+                raise EvidenceError("AEI601", "State target outside pinned parent")
+            if not temporary_path.startswith(directory + os.sep):
+                raise EvidenceError("AEI601", "Temporary file outside pinned parent")
+            if not create_only and kernel.GetFileAttributesW(target_path) & 0x410:
+                fail("AEI601", "State target is missing, a directory or a reparse point")
             try:
-                with temporary_path.open("xb") as output:
+                with open(temporary_path, "xb") as output:
                     output.write(data)
                     output.flush()
                     os.fsync(output.fileno())
                 # On Windows rename fails if the destination already exists.
                 (os.rename if create_only else os.replace)(temporary_path, target_path)
             finally:
-                temporary_path.unlink(missing_ok=True)
+                Path(temporary_path).unlink(missing_ok=True)
         finally:
             for handle in reversed(handles):
                 kernel.CloseHandle(handle)
