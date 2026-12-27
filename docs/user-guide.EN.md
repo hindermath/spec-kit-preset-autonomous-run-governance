@@ -1,8 +1,8 @@
 # User guide: autonomous-run-governance
 
-<!-- current-package: 0.5.0 -->
+<!-- current-package: 0.5.1 -->
 
-Package identity: **v0.5.0**. [Preparation and publication boundary](release-0.5.0-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
+Package identity: **v0.5.1**. [Preparation and publication boundary](release-0.5.1-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
 
 [Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](release-0.4.6-validation.md).
 
@@ -142,3 +142,17 @@ These names identify available starters; they are not an instruction to create e
    must come from the designated person. Repeat affected checks and obtain
    a new decision on changes. Publication and deletion require separate
    requests. Record predecessor, content and digest for each series step.
+
+## Optional feature gate
+
+When the trusted project profile enables `security-scan-governance`, run
+`speckit.security-scan-status` before implementation. Stop if the preset is
+missing. After functional tests for every feature, including
+`LocalImplementation`, request the current subject via `speckit.security-scan`.
+Declare `speckit.security-scan-review` as a required gate with command tokens
+`Test-FeatureEvidence` and `review`. Only a current `Pass` permits completion
+and dependent handoff. Store the immutable review outside the subject and
+reference it through `handoffPath` and `handoffSha256`. On resume check
+predecessor, digest, expiry and starting state. Reassess the combined PR
+head after changes and before merge. No admin bypass for technical findings.
+Existing rules remain unchanged without this profile.

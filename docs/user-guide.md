@@ -1,10 +1,10 @@
 # Nutzungsleitfaden: autonomous-run-governance
 
-<!-- current-package: 0.5.0 -->
+<!-- current-package: 0.5.1 -->
 
-Paketkennung: **v0.5.0**. [Vorbereitung und Veröffentlichungsgrenze](release-0.5.0-validation.md). Die Release-Seite und der externe Archivnachweis belegen die Veröffentlichung, nicht dieser Vorbereitungsstand. Frühere Versionsnachweise unten bleiben historisch.
+Paketkennung: **v0.5.1**. [Vorbereitung und Veröffentlichungsgrenze](release-0.5.1-validation.md). Die Release-Seite und der externe Archivnachweis belegen die Veröffentlichung, nicht dieser Vorbereitungsstand. Frühere Versionsnachweise unten bleiben historisch.
 
-<span lang="en">Package identity: v0.5.0. The release page and external archive evidence prove publication, not this preparation snapshot. Earlier version records below remain historical.</span>
+<span lang="en">Package identity: v0.5.1. The release page and external archive evidence prove publication, not this preparation snapshot. Earlier version records below remain historical.</span>
 
 [Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](release-0.4.6-validation.md).
 
@@ -150,3 +150,18 @@ Diese Namen bezeichnen verfügbare Starter; sie sind kein Auftrag, jede Datei an
    betroffene Prüfungen und Freigabe wiederholen. Keine Veröffentlichung oder
    Löschung ohne eigenen Auftrag. Für eine Serie je Schritt Vorgänger, Inhalt
    und dessen Prüfsumme getrennt verzeichnen.
+
+## Optionale Feature-Prüfung
+
+Falls das vertrauenswürdige Projektprofil `security-scan-governance` aktiviert,
+vor der Implementierung `speckit.security-scan-status` aufrufen. Bei fehlendem
+Preset anhalten. Nach den Funktionstests jedes Features, auch bei
+`LocalImplementation`, den aktuellen Stand über `speckit.security-scan` erfassen.
+Den Befehl `speckit.security-scan-review` als Pflichtprüfung mit den Tokens
+`Test-FeatureEvidence` und `review` deklarieren. Nur ein aktuelles `Pass`
+erlaubt Abschluss und abhängige Übergabe. Ergebnis außerhalb des Prüfumfangs
+unveränderlich ablegen und über `handoffPath` und `handoffSha256` referenzieren.
+Vor Fortsetzung Vorgänger, Prüfsumme, Gültigkeit und Ausgangsstand prüfen.
+Bei Änderungen und vor dem Merge den gemeinsamen PR-Stand neu bewerten.
+Kein Admin-Bypass für technische Befunde. Ohne aktiviertes Profil bleiben
+bestehende Regeln unverändert.
