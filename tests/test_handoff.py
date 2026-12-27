@@ -56,6 +56,18 @@ class HandoffTest(unittest.TestCase):
             self.assertFalse(self.payload.exists())
             self.assertFalse(self.dest.exists())
 
+    def test_installed_handoff_command_path(self):
+        # A bare scripts/ prefix is rewritten by Spec Kit to the core directory.
+        root = Path(__file__).parents[1]
+        installed = ".specify/presets/autonomous-run-governance/"
+        for source in ("commands/speckit.autonomous.md", "commands/speckit.autonomous-resume.md",
+                       "templates/autonomous-runbook-template.md"):
+            with self.subTest(source=source):
+                lines = (root / source).read_text(encoding="utf-8").splitlines()
+                calls = [line.split()[1] for line in lines if "autonomous-evidence-core.py handoff " in line]
+                self.assertEqual(calls, [installed + "scripts/autonomous-evidence-core.py"])
+                self.assertTrue((root / calls[0][len(installed):]).is_file())
+
     def test_confined_paths(self):
         for invalid in ("../outside", "D:drive", "folder/file", "..", ""):
             with self.assertRaises(core.EvidenceError):

@@ -233,5 +233,5 @@ Its JSON contains `runId`, `scope`, `featurePath`, raw `productSha256` and
 the person. Never generate the decision on their behalf.
 
 ```text
-python3 scripts/autonomous-evidence-core.py handoff --run-id ID --feature-path FEATURE --scope SCOPE --report REPORT --product PRODUCT --decision DECISION
+python3 .specify/presets/autonomous-run-governance/scripts/autonomous-evidence-core.py handoff --run-id ID --feature-path FEATURE --scope SCOPE --report REPORT --product PRODUCT --decision DECISION
 ```
