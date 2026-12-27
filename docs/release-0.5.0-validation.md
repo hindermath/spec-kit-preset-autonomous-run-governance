@@ -71,3 +71,13 @@ separate. Use new installation examples only after publication.
    must come from the designated person. Repeat affected checks and obtain
    a new decision on changes. Publication and deletion require separate
    requests. Record predecessor, content and digest for each series step.
+
+Documentation Impact: UpdateRequired.
+
+DE: Die [Nachweisvorlage](../templates/autonomous-run-evidence-template.md) erklärt
+die optionale Zählung je Feature. Diese Ergänzung ändert weder Befehle
+noch Datenformate und aktiviert keine Datenerfassung.
+
+EN: The [evidence template](../templates/autonomous-run-evidence-template.md) describes
+optional per-feature counts. This addition leaves commands and data formats
+unchanged and does not enable data collection.

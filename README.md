@@ -4,6 +4,8 @@
 
 [Model-Routing-Ausfuehrung / Model-routing execution](docs/model-routing-execution.md)
 
+[Optionale Laufstatistik / Optional run statistics](templates/autonomous-run-evidence-template.md#optionale-laufstatistik--optional-run-statistics)
+
 <!-- current-package: 0.5.0 -->
 
 Paketkennung: **v0.5.0**. [Vorbereitung und Veröffentlichungsgrenze](docs/release-0.5.0-validation.md). Die Release-Seite und der externe Archivnachweis belegen die Veröffentlichung, nicht dieser Vorbereitungsstand. Frühere Versionsnachweise unten bleiben historisch.
