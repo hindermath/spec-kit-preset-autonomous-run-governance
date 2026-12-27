@@ -364,6 +364,13 @@ function Test-AutonomousRunState {
         }
     }
 
+    if ($Errors.Count -eq 0 -and $SchemaVersion -eq '1.1' -and
+        (Select-String -LiteralPath $State -Pattern '"(resultRawSha256|payloadRawSha256)"' -Quiet)) {
+        $python = Get-Command python3 -ErrorAction SilentlyContinue
+        if ($null -eq $python) { $python = Get-Command python -ErrorAction Stop }
+        & $python.Source (Join-Path $PSScriptRoot 'autonomous-evidence-core.py') recheck --state $State
+        if ($LASTEXITCODE -ne 0) { $Errors.Add('Stored phase evidence failed revalidation') }
+    }
     if ($Errors.Count -gt 0) {
         foreach ($Message in $Errors) { [Console]::Error.WriteLine("ERROR: $Message") }
         throw "Autonomous run-state validation failed with $($Errors.Count) error(s)."

@@ -210,6 +210,38 @@ try {
     $profiles.profiles['fixture-fast'].postflight.arguments = @('-NoProfile', '-File', $fixtureRunner, '-CheckPayload', '{payloadPath}', '-Content', '{command}')
     Write-RoutingJson $runnerConfig $profiles
 
+    # The fixture returns text only. Its output directory is outside the worker repository.
+    $external = Join-Path $temporaryRoot 'external results'
+    $inlineState = Join-Path $featureDirectory 'inline-state.json'
+    $separate = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable
+    $separate.routing.phases[0].payloadTransport = 'InlineText'
+    Write-RoutingJson $inlineState $separate
+    $inlineConfig = Join-Path $temporaryRoot 'inline-profile.json'
+    $copy = Get-Content -LiteralPath $runnerConfig -Raw | ConvertFrom-Json -AsHashtable
+    $copy.profiles['fixture-fast'].resultTransport = 'StdoutJson'
+    $copy.profiles['fixture-fast'].arguments = @('-NoProfile','-File',$fixtureRunner,'-InlinePath','{payloadPath}',
+        '-PhaseId','{phaseId}','-AttemptId','{attemptId}','-Content','{command}')
+    Write-RoutingJson $inlineConfig $copy
+    $externalRun = @(& pwsh -NoProfile -File $runner -Action Run -State $inlineState -RunnerConfig $inlineConfig `
+        -RoutingRoot $allPresetRoot -PhaseId 'read-intake' -OutputDirectory $external 2>&1)
+    Assert-RoutingTest ($LASTEXITCODE -eq 0) "External read-only phase failed: $($externalRun -join ' ')"
+    $observed = (Get-Content $inlineState -Raw | ConvertFrom-Json).routing.phases[0]
+    $localResult = Join-Path $repository $observed.resultPath
+    $original = Join-Path $external (Split-Path -Leaf $observed.resultPath)
+    Assert-RoutingTest ($observed.status -ceq 'Completed' -and $observed.resultPath.StartsWith('.specify/runtime/')) 'External result path leaked'
+    Assert-RoutingTest ((Get-FileHash $original).Hash -eq $observed.resultRawSha256 -and
+        (Get-FileHash $localResult).Hash -eq $observed.resultRawSha256) 'External result did not survive byte-exact publication'
+
+    foreach ($tamper in @($false, $true)) {
+        if ($tamper) { [IO.File]::AppendAllText($localResult, " ") }
+        & pwsh -NoProfile -File (Join-Path $presetRoot 'scripts/validate-autonomous-run-state.ps1') -State $inlineState *> $null
+        Assert-RoutingTest (($LASTEXITCODE -eq 0) -ne $tamper) 'PowerShell state recheck mismatch'
+        if (-not $IsWindows) {
+            & bash (Join-Path $presetRoot 'scripts/validate-autonomous-run-state.sh') --state $inlineState *> $null
+            Assert-RoutingTest (($LASTEXITCODE -eq 0) -ne $tamper) 'Bash state recheck mismatch'
+        }
+    }
+
     $first = @(& pwsh -NoProfile -File $runner -Action Run -State $statePath `
         -RunnerConfig $runnerConfig -RoutingRoot $allPresetRoot -PhaseId 'read-intake' 2>&1)
     if ($LASTEXITCODE -ne 0) {

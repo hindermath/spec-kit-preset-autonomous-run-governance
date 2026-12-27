@@ -1,6 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
+    [string] $InlinePath = '',
     [string] $OutputFile = '',
     [string] $PhaseId = 'fixture',
     [string] $AttemptId = '',
@@ -17,6 +18,24 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ($InlinePath) {
+    $text = "$Content`n"
+    [ordered]@{
+        schemaVersion = '1.0'
+        phaseId = $PhaseId
+        attemptId = $AttemptId
+        expectedTasks = 1
+        completedTasks = 1
+        outcome = 'Completed'
+        gatesSatisfied = $true
+        payloadText = $text
+        payloadPath = $InlinePath.Substring($InlinePath.LastIndexOf('.specify')).Replace('\', '/')
+        payloadSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+            [Text.Encoding]::UTF8.GetBytes($text))).ToLowerInvariant()
+    } | ConvertTo-Json
+    exit 0
+}
 
 if ($CheckPayload) {
     if (-not (Test-Path -LiteralPath $CheckPayload -PathType Leaf) -or

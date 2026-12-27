@@ -63,3 +63,12 @@ Zero means semantic completion passed. Two means invocation or malformed input
 failed. Three means process or semantic phase completion failed.
 .SH SEE ALSO
 invoke-autonomous-model-phase(1), validate-autonomous-delivery-set(1)
+.SH HANDOFF
+DE: InlineText bindet den Text vor der externen Nachprüfung. --inline-payload
+ohne --publish-result erfasst nur Text. Erst die unabhängige Nachprüfung
+und atomare Ergebnisbindung erlauben den Abschluss. Neue Laufstände prüfen
+Rohbytes erneut. Pflicht-Testgates verwenden expectedCaseIds und caseExecution.
+EN: InlineText binds text before postflight. --inline-payload without
+--publish-result only captures text. Completion requires independent
+postflight and atomic result binding. New states recheck raw bytes.
+Required test gates use expectedCaseIds and caseExecution.

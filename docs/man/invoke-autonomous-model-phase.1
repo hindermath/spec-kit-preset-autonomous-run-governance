@@ -62,3 +62,12 @@ A redirected parent or State symlink blocks writing. State updates
 use a pinned directory so workers cannot redirect writes outside the repository.
 .SH SEE ALSO
 validate-autonomous-phase-result(1), validate-autonomous-run-state(1), orchestrate-parallel-autonomous-runs(1)
+.SH HANDOFF
+DE: InlineText bindet den Text vor der externen Nachprüfung. --inline-payload
+ohne --publish-result erfasst nur Text. Erst die unabhängige Nachprüfung
+und atomare Ergebnisbindung erlauben den Abschluss. Neue Laufstände prüfen
+Rohbytes erneut. Pflicht-Testgates verwenden expectedCaseIds und caseExecution.
+EN: InlineText binds text before postflight. --inline-payload without
+--publish-result only captures text. Completion requires independent
+postflight and atomic result binding. New states recheck raw bytes.
+Required test gates use expectedCaseIds and caseExecution.

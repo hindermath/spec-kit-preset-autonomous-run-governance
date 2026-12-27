@@ -29,6 +29,10 @@ Exitcode einer unabhaengigen, lokal konfigurierten Nachpruefung. Exit code of an
 Optionaler akzeptierter Aufgabenpfad fuer Implementierungsphasen. Optional accepted task path for implementation phases.
 .PARAMETER TaskInventorySha
 Vor dem Runner festgehaltener Hash der Task-Identitaeten. Task identity hash captured before the runner.
+.PARAMETER PublishResult
+Geprüftes Ergebnis lokal binden. Bind the verified result locally.
+.PARAMETER InlinePayload
+Text für den lesenden Schritt übernehmen. Capture text for a read-only phase.
 .EXAMPLE
 pwsh -NoProfile -File validate-autonomous-phase-result.ps1 -Repo . -Result phase.result.json -PhaseId analyze -ExitCode 0 -ExpectedTasks 1 -ExpectedPayload specs/001-feature/plan.md -GateExitCode 0
 #>
@@ -41,8 +45,10 @@ param(
     [Parameter(Mandatory)][int]$ExitCode,
     [Parameter(Mandatory)][int]$ExpectedTasks,
     [Parameter(Mandatory)][string]$ExpectedPayload,
-    [Parameter(Mandatory)][int]$GateExitCode,
+    [int]$GateExitCode = -1,
     [string]$TaskManifest = '',
+    [string]$PublishResult = '',
+    [switch]$InlinePayload,
     [string]$TaskInventorySha = ''
 )
 Set-StrictMode -Version Latest
@@ -54,5 +60,7 @@ $Arguments = @((Join-Path $PSScriptRoot 'autonomous-evidence-core.py'), 'phase',
 if ($AttemptId) { $Arguments += @('--attempt-id', $AttemptId) }
 if ($TaskManifest) { $Arguments += @('--task-manifest', $TaskManifest) }
 if ($TaskInventorySha) { $Arguments += @('--task-inventory-sha', $TaskInventorySha) }
+if ($PublishResult) { $Arguments += @('--publish-result', $PublishResult) }
+if ($InlinePayload) { $Arguments += '--inline-payload' }
 & $Python.Source @Arguments
 exit $LASTEXITCODE

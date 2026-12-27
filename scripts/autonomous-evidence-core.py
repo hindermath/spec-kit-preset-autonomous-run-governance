@@ -27,13 +27,62 @@ def fail(code: str, message: str, exit_code: int = 2) -> None:
     raise EvidenceError(code, message, exit_code)
 
 
+def confined_file(root, name):
+    """Use a canonical directory and one literal child. Never descend via a link."""
+    directory = os.path.realpath(root)
+    leaf = os.path.basename(name)
+    if not leaf or leaf != name or leaf in (".", "..") or ":" in leaf or "\\" in leaf:
+        fail("AEI005", "expected a single evidence filename")
+    candidate = os.path.join(directory, leaf)
+    resolved = os.path.realpath(candidate)
+    if resolved != candidate or os.path.commonpath([directory, resolved]) != directory:
+        raise EvidenceError("AEI005", "evidence path crosses its selected directory")
+    return Path(resolved)
+
+
+def selected_file(value):
+    """Operator selects the directory independently of any names in the returned JSON."""
+    parent, leaf = os.path.split(value)
+    return confined_file(parent or os.curdir, leaf)
+
+
+def file_bytes(path):
+    selected = selected_file(path)
+    directory = os.path.realpath(selected.parent)
+    filename = os.path.realpath(selected)
+    if not filename.startswith(directory.rstrip(os.sep) + os.sep):
+        raise EvidenceError("AEI005", "evidence leaves selected directory")
+    if os.name == "posix":
+        # Pin the trusted directory before opening a single non-link file.
+        parent_root = os.path.realpath(selected.parent.parent)
+        if not directory.startswith(parent_root.rstrip(os.sep) + os.sep):
+            raise EvidenceError("AEI005", "invalid parent of evidence directory")
+        parent = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            leaf = os.path.basename(filename)
+            if leaf in ("", ".", "..") or "/" in leaf or leaf != selected.name:
+                raise EvidenceError("AEI005", "invalid final evidence component")
+            fd = os.open(leaf, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+        finally:
+            os.close(parent)
+    else:
+        fd = os.open(filename, os.O_RDONLY | os.O_BINARY)
+    with os.fdopen(fd, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            fail("AEI005", "evidence must be a regular file")
+        return stream.read()
+
+
 def normalized_bytes(path: Path) -> bytes:
-    raw = path.read_bytes()
+    return normalize(file_bytes(path))
+
+
+def normalize(raw: bytes) -> bytes:
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
     text = raw.decode("utf-8", errors="strict")
     if "\x00" in text:
-        fail("AEI002", f"binary NUL is not supported: {path}")
+        fail("AEI002", "binary NUL is not supported")
     return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
 
 
@@ -375,11 +424,114 @@ def delivery_command(args: argparse.Namespace) -> str:
     )
 
 
-def phase_command(args: argparse.Namespace) -> str:
+def checked_copy(repo, name, data):
+    """Publish only a fresh attempt payload or result to the runner-owned area."""
+    relative = PurePosixPath(name)
+    if (relative.as_posix() != name or len(relative.parts) != 5 or
+            relative.parts[:3] != (".specify", "runtime", "autonomous-routing") or
+            any(not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", part) for part in relative.parts[3:])):
+        fail("AEI108", "host writes require a fixed routing path")
+    routing_root = repo / ".specify" / "runtime" / "autonomous-routing"
+    directory = routing_root / os.path.basename(relative.parts[3])
+    if os.path.realpath(directory) != str(directory):
+        raise EvidenceError("AEI108", "redirected routing directory")
+    target = confined_file(directory, relative.name)
+    try:
+        prior = file_bytes(target)
+    except FileNotFoundError:
+        write_atomic(repo, relative, data, create_only=True)
+    else:
+        if prior != data:
+            fail("AEI108", "prior attempt file differs")
+    if os.path.realpath(directory) != str(directory) or file_bytes(target) != data:
+        fail("AEI108", "published artifact changed")
+    return target
+
+
+def recheck(state_path):
+    """Read-only replay of runner-owned bindings, preserving older schema 1.1 states."""
+    state_path = selected_file(state_path)
+    if state_path.parent.parent.name != "specs":
+        fail("AEI108", "run state must be feature-local")
+    state = load_json(state_path, "run state")
+    for item in state.get("routing", {}).get("phases", []):
+        if item.get("status") != "Completed" or not {"resultRawSha256", "payloadRawSha256"}.intersection(item):
+            continue
+        repo = state_path.parents[2]
+        phase = require_text(item, "phaseId", "phase")
+        attempt = require_text(item, "attemptId", "phase")
+        run = require_text(state, "runId", "state")
+        expected = f".specify/runtime/autonomous-routing/{run}/{phase}.{attempt}.result.json"
+        if item.get("resultPath") != expected:
+            fail("AEI108", "unexpected archived result path")
+        _, path = relative_path(repo, expected)
+        if path.resolve() != path or hashlib.sha256(file_bytes(path)).hexdigest() != item.get("resultRawSha256"):
+            fail("AEI108", "archived result changed")
+        result = load_json(path, "archived result")
+        payload = require_text(item, "expectedPayloadPath", "phase")
+        payload = payload.replace("{runId}", run).replace("{phaseId}", phase).replace("{attemptId}", attempt)
+        _, artifact = relative_path(repo, payload)
+        if (result.get("phaseId") != phase or result.get("attemptId") != attempt or
+                result.get("outcome") != "Completed" or result.get("payloadPath") != payload or
+                normalized_hash(path) != item.get("resultSha256") or
+                normalized_hash(artifact) != result.get("payloadSha256") or
+                hashlib.sha256(file_bytes(artifact)).hexdigest() != item.get("payloadRawSha256")):
+            fail("AEI108", "archived attempt or payload differs")
+    return ""
+
+
+def check_cases(wanted, actual):
+    """The trusted test contract owns the complete inventory, not its producer."""
+    def ids(values):
+        return (isinstance(values, list) and all(isinstance(v, str) and v and v == v.strip() for v in values)
+                and len(values) == len(set(values)))
+    if not ids(wanted) or not wanted:
+        fail("AEI201", "required tests need unique nonempty expectedCaseIds")
+    if not isinstance(actual, dict) or actual.get("started") is not True:
+        fail("AEI202", "test process did not start")
+    if type(actual.get("exitCode")) is not int or actual["exitCode"] != 0:
+        fail("AEI202", "test process exit code is missing or nonzero")
+    ran = actual.get("executedCaseIds")
+    if not ids(ran) or not ran or set(ran) != set(wanted):
+        fail("AEI202", "executed case IDs must match the unique expected inventory")
+    for field in ("skippedCaseIds", "failedCaseIds"):
+        if actual.get(field) != []:
+            fail("AEI202", f"required test evidence needs an empty {field} array")
+
+
+def handoff_command(args):
+    """Compare a separately supplied decision, never grant or write approval."""
+    decision = load_json(Path(args.decision), "operator decision")
+    current = {"runId": args.run_id, "scope": args.scope, "featurePath": args.feature_path,
+               "reportSha256": hashlib.sha256(file_bytes(Path(args.report))).hexdigest(),
+               "productSha256": hashlib.sha256(file_bytes(Path(args.product))).hexdigest()}
+    if (any(not value.strip() for value in current.values()) or decision.get("decision") != "Accepted" or
+            any(decision.get(k) != v for k, v in current.items())):
+        fail("AEI109", "review the current product and report with the designated person", 3)
+    return json.dumps({"result": "DecisionMatches", **current})
+
+
+def host_payload(args):
+    raw = file_bytes(Path(args.result))
+    result = load_json(Path(args.result), "read-only phase result")
+    name = args.expected_payload
+    if (not args.attempt_id or not PurePosixPath(name).name.startswith(f"{args.phase_id}.{args.attempt_id}.")
+            or name.endswith(".result.json") or name.endswith(".log.txt")):
+        fail("AEI108", "inline payload must be attempt-specific")
+    validate_phase_fields(args, result, capture=True)
+    require_text(result, "payloadText", "read-only phase result")
+    data = result["payloadText"].encode("utf-8")
+    if (result.get("payloadPath") != name or b"\x00" in data or
+            result.get("payloadSha256") != hashlib.sha256(normalize(data)).hexdigest() or
+            raw != file_bytes(Path(args.result))):
+        fail("AEI108", "inline payload differs from its accepted path or digest")
+    path = checked_copy(Path(os.path.realpath(args.repo)), name, data)
+    return json.dumps({"payloadSha256": normalized_hash(path), "rawSha256": hashlib.sha256(file_bytes(path)).hexdigest()})
+
+
+def validate_phase_fields(args, result, capture=False):
     if args.exit_code != 0:
         fail("AEI101", f"phase process exited {args.exit_code}", 3)
-    result_path = Path(args.result)
-    result = load_json(result_path, "phase result")
     if result.get("schemaVersion") != "1.0":
         fail("AEI102", "phase result schemaVersion must be 1.0", 3)
     if require_text(result, "phaseId", "phase result") != args.phase_id:
@@ -401,18 +553,30 @@ def phase_command(args: argparse.Namespace) -> str:
         fail("AEI105", "expectedTasks differs from the accepted phase contract", 3)
     if not isinstance(completed, int) or isinstance(completed, bool) or completed != expected:
         fail("AEI105", "completedTasks must equal expectedTasks", 3)
-    if result.get("gatesSatisfied") is not True or args.gate_exit_code != 0:
+    if result.get("gatesSatisfied") is not True or (not capture and args.gate_exit_code != 0):
         fail("AEI106", "independent phase gate did not pass", 3)
+    return expected
+
+
+def phase_command(args: argparse.Namespace) -> str:
+    result_path = selected_file(args.result)
+    raw = file_bytes(result_path)
+    result = load_json(result_path, "phase result")
+    expected = validate_phase_fields(args, result)
     payload_text = require_text(result, "payloadPath", "phase result")
     payload_hash = require_text(result, "payloadSha256", "phase result").lower()
-    repo = Path(args.repo).resolve()
+    repo = Path(os.path.realpath(args.repo))
     payload_name, payload_path = relative_path(repo, payload_text)
     expected_name, _ = relative_path(repo, args.expected_payload)
     if payload_name != expected_name:
         fail("AEI107", "phase payload differs from the accepted artifact", 3)
     if not payload_path.is_file():
         fail("AEI107", f"phase payload is missing: {payload_text}", 3)
-    if normalized_hash(payload_path) != payload_hash:
+    payload_raw = file_bytes(payload_path)
+    if getattr(args, "inline_payload", False) and (
+            not isinstance(result.get("payloadText"), str) or result["payloadText"].encode() != payload_raw):
+        fail("AEI107", "inline payload bytes changed", 3)
+    if hashlib.sha256(normalize(payload_raw)).hexdigest() != payload_hash:
         fail("AEI107", "phase payload hash does not match", 3)
     if args.task_manifest:
         _, task_path = relative_path(repo, args.task_manifest)
@@ -422,12 +586,24 @@ def phase_command(args: argparse.Namespace) -> str:
         if (len(task_lines) != expected or any(mark == " " for mark, _ in task_lines)
                 or inventory_hash != args.task_inventory_sha):
             fail("AEI105", "task manifest does not prove all expected tasks complete", 3)
+    if file_bytes(result_path) != raw:
+        fail("AEI108", "source result changed")
+    if getattr(args, "publish_result", ""):
+        name = args.publish_result
+        if not args.attempt_id or PurePosixPath(name).name != f"{args.phase_id}.{args.attempt_id}.result.json":
+            fail("AEI108", "result publication must be attempt-specific")
+        result_path = checked_copy(repo, name, raw)
+    final = file_bytes(result_path)
+    if raw != final or payload_raw != file_bytes(payload_path):
+        fail("AEI108", "result or payload changed during validation")
     return json.dumps(
         {
             "schemaVersion": "1.0",
             "result": "Completed",
+            "rawSha256": hashlib.sha256(final).hexdigest(),
+            "payloadRawSha256": hashlib.sha256(payload_raw).hexdigest(),
             "phaseId": args.phase_id,
-            "normalizedSha256": normalized_hash(result_path),
+            "normalizedSha256": hashlib.sha256(normalize(final)).hexdigest(),
             "payloadSha256": payload_hash,
         },
         indent=2,
@@ -472,6 +648,10 @@ def write_state_command(args: argparse.Namespace) -> str:
         fail("AEI601", f"State write input is not UTF-8 JSON: {exc}")
     if not isinstance(parsed, dict):
         fail("AEI601", "State write input must be one JSON object")
+    return write_atomic(repo, relative, data)
+
+
+def write_atomic(repo, relative, data, create_only=False):
     basename = relative.parts[-1]
     parent_parts = relative.parts[:-1]
     temporary = f".{basename}.tmp.{uuid.uuid4().hex}"
@@ -483,8 +663,7 @@ def write_state_command(args: argparse.Namespace) -> str:
                 next_directory = os.open(part, flags, dir_fd=directory)
                 os.close(directory)
                 directory = next_directory
-            target = os.stat(basename, dir_fd=directory, follow_symlinks=False)
-            if not stat.S_ISREG(target.st_mode):
+            if not create_only and not stat.S_ISREG(os.stat(basename, dir_fd=directory, follow_symlinks=False).st_mode):
                 fail("AEI601", "State target is not an existing regular file")
             created = False
             try:
@@ -497,7 +676,11 @@ def write_state_command(args: argparse.Namespace) -> str:
                     output.write(data)
                     output.flush()
                     os.fsync(output.fileno())
-                os.replace(temporary, basename, src_dir_fd=directory, dst_dir_fd=directory)
+                if create_only:
+                    os.link(temporary, basename, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+                    os.unlink(temporary, dir_fd=directory)
+                else:
+                    os.replace(temporary, basename, src_dir_fd=directory, dst_dir_fd=directory)
                 created = False
                 try:
                     os.fsync(directory)
@@ -536,18 +719,24 @@ def write_state_command(args: argparse.Namespace) -> str:
                 if kernel.GetFileAttributesW(str(directory_path)) & 0x400:
                     fail("AEI601", "State directory is a reparse point")
                 parent = directory_path
-            target_path = parent / basename
-            if not target_path.is_file() or kernel.GetFileAttributesW(str(target_path)) & 0x400:
-                fail("AEI601", "State target is missing or a reparse point")
-            temporary_path = parent / temporary
+            directory = os.path.realpath(parent)
+            target_path = os.path.realpath(confined_file(parent, basename))
+            temporary_path = os.path.realpath(confined_file(parent, temporary))
+            if not target_path.startswith(directory + os.sep):
+                raise EvidenceError("AEI601", "State target outside pinned parent")
+            if not temporary_path.startswith(directory + os.sep):
+                raise EvidenceError("AEI601", "Temporary file outside pinned parent")
+            if not create_only and kernel.GetFileAttributesW(target_path) & 0x410:
+                fail("AEI601", "State target is missing, a directory or a reparse point")
             try:
-                with temporary_path.open("xb") as output:
+                with open(temporary_path, "xb") as output:
                     output.write(data)
                     output.flush()
                     os.fsync(output.fileno())
-                os.replace(temporary_path, target_path)
+                # On Windows rename fails if the destination already exists.
+                (os.rename if create_only else os.replace)(temporary_path, target_path)
             finally:
-                temporary_path.unlink(missing_ok=True)
+                Path(temporary_path).unlink(missing_ok=True)
         finally:
             for handle in reversed(handles):
                 kernel.CloseHandle(handle)
@@ -606,6 +795,8 @@ def validate_gate_entries(evidence: dict, requirements: dict, expected_head: str
         if requirement.get("applicability") == "Applicable":
             for field in ("provider", "runId", "workflow", "job", "runnerOrPlatform", "executedCommand", "evidenceReference"):
                 require_text(entry, field, gate_id)
+            if "expectedCaseIds" in requirement or "caseExecution" in entry:
+                check_cases(requirement.get("expectedCaseIds"), entry.get("caseExecution"))
             if entry.get("result") != "Pass":
                 fail("AEI202", f"Applicable gate is not Pass: {gate_id}")
             for token in requirement.get("requiredCommandTokens", []):
@@ -726,9 +917,15 @@ def parser() -> argparse.ArgumentParser:
     phase.add_argument("--exit-code", required=True, type=int)
     phase.add_argument("--expected-tasks", required=True, type=int)
     phase.add_argument("--expected-payload", required=True)
-    phase.add_argument("--gate-exit-code", required=True, type=int)
+    phase.add_argument("--gate-exit-code", type=int)
     phase.add_argument("--task-manifest", default="")
     phase.add_argument("--task-inventory-sha", default="")
+    phase.add_argument("--publish-result", default="")
+    phase.add_argument("--inline-payload", action="store_true")
+    commands.add_parser("recheck").add_argument("--state", required=True)
+    handoff = commands.add_parser("handoff")
+    for field in ("run-id", "scope", "feature-path", "report", "product", "decision"):
+        handoff.add_argument("--" + field, required=True)
     task_contract = commands.add_parser("task-contract")
     task_contract.add_argument("--repo", required=True)
     task_contract.add_argument("--task-manifest", required=True)
@@ -752,7 +949,11 @@ def main() -> int:
         if args.command == "delivery":
             output = delivery_command(args)
         elif args.command == "phase":
-            output = phase_command(args)
+            output = host_payload(args) if args.inline_payload and not args.publish_result else phase_command(args)
+        elif args.command == "recheck":
+            output = recheck(Path(args.state))
+        elif args.command == "handoff":
+            output = handoff_command(args)
         elif args.command == "task-contract":
             output = task_contract_command(args)
         elif args.command == "state-write":

@@ -122,3 +122,39 @@ EN: Guide one explicitly authorized feature run through controlled phases. This 
 Keep technical field names and states unchanged; never alter them just to pass.
 See the [English reader path](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/blob/main/docs/user-guide.EN.md)
 for introduction, terms, example, result and troubleshooting.
+
+## Übergabe / Handoff
+
+- Auftrag, Repo, Feature, Versuch / Request, repository, feature, attempt
+- Vorgänger und Eingabeprüfung / Predecessor and input digest
+- Werkzeug und beobachtete Version / Tool and actual version
+- Ergebnis, Nutzdatei, Roh- und normalisierter SHA-256 / Result, payload, raw and normalized SHA-256
+- Sollfälle, Start, Exitcode, Istfälle, Auslassungen, Fehler / Expected cases, start, exit code, executed cases, skips, failures
+- Technischer Abschluss und ggf. persönliche Entscheidung / Technical completion and any separately required human decision
+- Veröffentlichung und Bereinigung jeweils separat / Publication and cleanup separately
+
+## Optionale Laufstatistik / Optional run statistics
+
+DE: Bei aktivierter Laufstatistik pro Feature die stabile Lauf-, Serien- und
+Feature-ID, den erreichten Stand (gestartet, ausgeführt, abgeschlossen)
+und die SHA-256 des jeweiligen Nachweises sichern. Belege die Ausführung
+außerhalb einer Kampagne durch den geprüften Einzellauf. Bei Wiederaufnahme
+die Identität beibehalten. Ohne eindeutigen Modusbeleg bleibt der Modus offen.
+
+EN: When run statistics are enabled, retain stable run, series and feature IDs,
+the highest evidenced stage (started, executed, completed) and the SHA-256 of
+the supporting record. Document standalone execution outside a campaign with
+the reviewed individual run. Reuse the identity on resume. Leave the mode
+unknown if execution evidence is inconclusive.
+
+DE: Bei bloßem Start bleibt der Modus `unknown`. Ein geprüfter autonomer
+Einzellauf erhält `serial`, auch wenn ein unabhängiger Lauf zeitgleich
+arbeitet. Ein Abschluss nach Wiederaufnahme zählt für dieselbe Identität
+je einmal als `started`, `executed` und `completed`. Prüfe vor dem Aufräumen
+den Beleg am Original. Die Vorlage startet keine Messung.
+
+EN: Use `unknown` for a start alone. Use `serial` for a reviewed standalone
+autonomous execution, even if an independent run overlaps. Completion after
+resume contributes once each to `started`, `executed` and `completed` under
+the same identity. Verify the original evidence before cleanup. This template
+does not start measurement.

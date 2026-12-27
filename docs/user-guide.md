@@ -1,10 +1,10 @@
 # Nutzungsleitfaden: autonomous-run-governance
 
-<!-- current-package: 0.4.12 -->
+<!-- current-package: 0.5.0 -->
 
-Paketkennung: **v0.4.12**. [Vorbereitung und Veröffentlichungsgrenze](release-0.4.12-validation.md). Die Release-Seite und der externe Archivnachweis belegen die Veröffentlichung, nicht dieser Vorbereitungsstand. Frühere Versionsnachweise unten bleiben historisch.
+Paketkennung: **v0.5.0**. [Vorbereitung und Veröffentlichungsgrenze](release-0.5.0-validation.md). Die Release-Seite und der externe Archivnachweis belegen die Veröffentlichung, nicht dieser Vorbereitungsstand. Frühere Versionsnachweise unten bleiben historisch.
 
-<span lang="en">Package identity: v0.4.12. The release page and external archive evidence prove publication, not this preparation snapshot. Earlier version records below remain historical.</span>
+<span lang="en">Package identity: v0.5.0. The release page and external archive evidence prove publication, not this preparation snapshot. Earlier version records below remain historical.</span>
 
 [Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](release-0.4.6-validation.md).
 
@@ -116,3 +116,37 @@ Diese Namen bezeichnen verfügbare Starter; sie sind kein Auftrag, jede Datei an
 - [Manifest und Voraussetzungen](../preset.yml)
 - [Stabiler Command-Rollenvertrag](../model-routing.json)
 - [Dokumentationsumfang, Sichtung und Prüfgrenzen](documentation-closeout.md)
+
+## Übergabe und Wiederaufnahme ab 0.5.0
+
+1. Binde Auftrag, Repo, Feature, Eingabeprüfung, tatsächliches Werkzeug und
+   Versuch an den Lauf. Pro Arbeitsstand darf nur ein Bearbeiter schreiben.
+   Für schreibfreie Phasen kann das lokale Profil `resultTransport: StdoutJson`
+   wählen. Der Prozess gibt genau ein JSON-Objekt zurück. Mit
+   `payloadTransport: InlineText` in der Phase liefert er auch `payloadText`
+   mit dem normalisierten SHA-256-Prüfwert `payloadSha256`. Verwende als
+   `expectedPayloadPath` etwa
+   `.specify/runtime/autonomous-routing/{runId}/{phaseId}.{attemptId}.payload.txt`.
+   Der Runner speichert den Text. Die unabhängige Nachprüfung entscheidet,
+   ob er verwendbar ist. Keine zusätzlichen Schreibrechte für Prüfer.
+2. Externe Ergebnisse bleiben im gewählten Ordner erhalten. Nur die geprüfte
+   Ergebnisdatei wird atomar im lokalen Laufverzeichnis gebunden. State 1.1
+   und Ergebnis 1.0 bleiben gültig. Neue Versuche binden zusätzlich
+   `resultRawSha256` und `payloadRawSha256` nach dem letzten Schreibvorgang.
+   `resultSha256` und `payloadSha256` verwenden UTF-8 ohne BOM und LF.
+   Bei fehlenden oder veränderten Bytes anhalten. Nach einem Abbruch
+   fehlgeschlagene Versuche aufbewahren und nur betroffene Schritte mit
+   neuer Versuchskennung erneut prüfen.
+3. Definiere für jedes Pflicht-Testgate vorab `expectedCaseIds` im
+   Anforderungseintrag. Erfasse in der zugehörigen Nachweiszeile
+   `caseExecution` mit `started`, `exitCode`, `executedCaseIds`,
+   `skippedCaseIds` und `failedCaseIds`. Nur ein gestarteter Prozess mit
+   Code 0, vollständiger eindeutiger Fallmenge und leeren Fehler- und
+   Auslassungslisten besteht. Andere Prüfarten können beide Felder weglassen.
+4. `Completed` bezeichnet den technischen Abschluss. Nur bei ausdrücklich
+   vereinbarter persönlicher Übergabe am Ende des gewählten Umfangs anhalten.
+   Lege die bedienbare Fassung und den aktuellen Bericht vor. Die separate
+   Entscheidung muss vom zuständigen Menschen stammen. Bei Änderungswunsch
+   betroffene Prüfungen und Freigabe wiederholen. Keine Veröffentlichung oder
+   Löschung ohne eigenen Auftrag. Für eine Serie je Schritt Vorgänger, Inhalt
+   und dessen Prüfsumme getrennt verzeichnen.
