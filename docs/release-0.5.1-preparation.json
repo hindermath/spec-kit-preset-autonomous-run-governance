@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "presetId": "autonomous-run-governance",
+  "packageVersion": "0.5.1",
+  "historicalPublicationVersion": "0.4.6",
+  "candidate_status": "Prepared",
+  "release_status": "NotEstablishedAtPreparation",
+  "sourceCommit": "66c5fd9f04a2f38266985ca15ef5ec90936a71f9",
+  "previousReleaseVersion": "0.5.0",
+  "externalPublicationEvidence": "https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases/tag/v0.5.1",
+  "runtimeChanged": true,
+  "generatorSchemaChanged": false,
+  "changeKind": "OptionalFeatureEvidence",
+  "authorizationReference": "Approved Security Scan Governance integration development only.",
+  "preparedAt": "2026-12-27T13:09:26.858707+00:00",
+  "runtimeChangeApproved": true
+}

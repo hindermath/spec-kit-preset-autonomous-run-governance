@@ -47,3 +47,12 @@ switch($id){
 }
 "PASS: $assertions release-documentation assertions; no model calls or network downloads."
 exit 0
+
+# DE: Beide Laufpfade müssen die optionale Prüfung lesen.
+# EN: Check all execution paths, including resume.
+foreach ($path in @('commands/speckit.autonomous.md', 'commands/speckit.autonomous-resume.md')) {
+    $command = [IO.File]::ReadAllText((Join-Path $root $path))
+    foreach ($token in @('trusted project profile','speckit.security-scan-status','speckit.security-scan-review','handoffSha256','LocalImplementation','Only a current `Pass`')) {
+        Assert-Documentation ($command.Contains($token)) "$path missing $token"
+    }
+}
