@@ -48,18 +48,24 @@ def selected_file(value):
 
 def file_bytes(path):
     selected = selected_file(path)
-    # Pin the selected directory while opening its single regular child.
+    directory = os.path.realpath(selected.parent)
+    filename = os.path.realpath(selected)
+    if not filename.startswith(directory.rstrip(os.sep) + os.sep):
+        raise EvidenceError("AEI005", "evidence leaves selected directory")
     if os.name == "posix":
-        parent = os.open(selected.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        # Pin the trusted directory before opening a single non-link file.
+        parent_root = os.path.realpath(selected.parent.parent)
+        if not directory.startswith(parent_root.rstrip(os.sep) + os.sep):
+            raise EvidenceError("AEI005", "invalid parent of evidence directory")
+        parent = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
-            fd = os.open(os.path.basename(selected), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+            leaf = os.path.basename(filename)
+            if leaf in ("", ".", "..") or "/" in leaf or leaf != selected.name:
+                raise EvidenceError("AEI005", "invalid final evidence component")
+            fd = os.open(leaf, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
         finally:
             os.close(parent)
     else:
-        directory = os.path.realpath(selected.parent)
-        filename = os.path.realpath(selected)
-        if not filename.startswith(directory + os.sep):
-            raise EvidenceError("AEI005", "evidence leaves selected directory")
         fd = os.open(filename, os.O_RDONLY | os.O_BINARY)
     with os.fdopen(fd, "rb") as stream:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
