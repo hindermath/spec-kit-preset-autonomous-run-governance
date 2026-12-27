@@ -56,6 +56,15 @@ class HandoffTest(unittest.TestCase):
             self.assertFalse(self.payload.exists())
             self.assertFalse(self.dest.exists())
 
+    def test_confined_paths(self):
+        for invalid in ("../outside", "D:drive", "folder/file", "..", ""):
+            with self.assertRaises(core.EvidenceError):
+                core.confined_file(self.repo, invalid)
+        if core.os.name == "posix":
+            self.dest.symlink_to(self.source)
+            with self.assertRaises(core.EvidenceError):
+                core.checked_copy(self.repo, self.args.publish_result, self.source.read_bytes())
+
     def test_required_cases(self):
         good = dict(started=True, exitCode=0, executedCaseIds=['one', 'two'], skippedCaseIds=[], failedCaseIds=[])
         core.check_cases(['one', 'two'], good)

@@ -27,8 +27,35 @@ def fail(code: str, message: str, exit_code: int = 2) -> None:
     raise EvidenceError(code, message, exit_code)
 
 
+def confined_file(root, name):
+    """Use a canonical directory and one literal child. Never descend via a link."""
+    directory = os.path.realpath(root)
+    leaf = os.path.basename(name)
+    if not leaf or leaf != name or leaf in (".", "..") or ":" in leaf or "\\" in leaf:
+        fail("AEI005", "expected a single evidence filename")
+    candidate = os.path.join(directory, leaf)
+    resolved = os.path.realpath(candidate)
+    if resolved != candidate or not resolved.startswith(directory.rstrip(os.sep) + os.sep):
+        fail("AEI005", "evidence path crosses its selected directory")
+    return Path(resolved)
+
+
+def selected_file(value):
+    """Operator selects the directory independently of any names in the returned JSON."""
+    parent, leaf = os.path.split(value)
+    return confined_file(parent or os.curdir, leaf)
+
+
+def file_bytes(path):
+    selected = selected_file(path)
+    with selected.open("rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            fail("AEI005", "evidence must be a regular file")
+        return stream.read()
+
+
 def normalized_bytes(path: Path) -> bytes:
-    return normalize(path.read_bytes())
+    return normalize(file_bytes(path))
 
 
 def normalize(raw: bytes) -> bytes:
@@ -385,26 +412,33 @@ def checked_copy(repo, name, data):
             relative.parts[:3] != (".specify", "runtime", "autonomous-routing") or
             any(not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", part) for part in relative.parts[3:])):
         fail("AEI108", "host writes require a fixed routing path")
-    target = repo / relative
+    routing_root = repo / ".specify" / "runtime" / "autonomous-routing"
+    directory = routing_root / os.path.basename(relative.parts[3])
+    target = confined_file(directory, relative.name)
+    if directory.resolve() != directory:
+        fail("AEI108", "redirected routing directory")
     if target.resolve() != target or target.is_symlink():
         fail("AEI108", "redirected routing path")
     if target.exists():
-        if not target.is_file() or target.read_bytes() != data:
+        if not target.is_file() or file_bytes(target) != data:
             fail("AEI108", "prior attempt file differs")
     else:
         write_atomic(repo, relative, data, create_only=True)
-    if target.resolve() != target or target.read_bytes() != data:
+    if target.resolve() != target or file_bytes(target) != data:
         fail("AEI108", "published artifact changed")
     return target
 
 
 def recheck(state_path):
     """Read-only replay of runner-owned bindings, preserving older schema 1.1 states."""
+    state_path = selected_file(state_path)
+    if state_path.parent.parent.name != "specs":
+        fail("AEI108", "run state must be feature-local")
     state = load_json(state_path, "run state")
     for item in state.get("routing", {}).get("phases", []):
         if item.get("status") != "Completed" or not {"resultRawSha256", "payloadRawSha256"}.intersection(item):
             continue
-        repo = state_path.resolve().parents[2]
+        repo = state_path.parents[2]
         phase = require_text(item, "phaseId", "phase")
         attempt = require_text(item, "attemptId", "phase")
         run = require_text(state, "runId", "state")
@@ -412,7 +446,7 @@ def recheck(state_path):
         if item.get("resultPath") != expected:
             fail("AEI108", "unexpected archived result path")
         _, path = relative_path(repo, expected)
-        if path.resolve() != path or hashlib.sha256(path.read_bytes()).hexdigest() != item.get("resultRawSha256"):
+        if path.resolve() != path or hashlib.sha256(file_bytes(path)).hexdigest() != item.get("resultRawSha256"):
             fail("AEI108", "archived result changed")
         result = load_json(path, "archived result")
         payload = require_text(item, "expectedPayloadPath", "phase")
@@ -422,7 +456,7 @@ def recheck(state_path):
                 result.get("outcome") != "Completed" or result.get("payloadPath") != payload or
                 normalized_hash(path) != item.get("resultSha256") or
                 normalized_hash(artifact) != result.get("payloadSha256") or
-                hashlib.sha256(artifact.read_bytes()).hexdigest() != item.get("payloadRawSha256")):
+                hashlib.sha256(file_bytes(artifact)).hexdigest() != item.get("payloadRawSha256")):
             fail("AEI108", "archived attempt or payload differs")
     return ""
 
@@ -450,8 +484,8 @@ def handoff_command(args):
     """Compare a separately supplied decision, never grant or write approval."""
     decision = load_json(Path(args.decision), "operator decision")
     current = {"runId": args.run_id, "scope": args.scope, "featurePath": args.feature_path,
-               "reportSha256": hashlib.sha256(Path(args.report).read_bytes()).hexdigest(),
-               "productSha256": hashlib.sha256(Path(args.product).read_bytes()).hexdigest()}
+               "reportSha256": hashlib.sha256(file_bytes(Path(args.report))).hexdigest(),
+               "productSha256": hashlib.sha256(file_bytes(Path(args.product))).hexdigest()}
     if (any(not value.strip() for value in current.values()) or decision.get("decision") != "Accepted" or
             any(decision.get(k) != v for k, v in current.items())):
         fail("AEI109", "review the current product and report with the designated person", 3)
@@ -459,9 +493,9 @@ def handoff_command(args):
 
 
 def host_payload(args):
-    if Path(args.result).is_symlink() or not Path(args.result).is_file():
+    if not selected_file(args.result).is_file():
         fail("AEI002", "missing or redirected result")
-    raw = Path(args.result).read_bytes()
+    raw = file_bytes(Path(args.result))
     result = load_json(Path(args.result), "read-only phase result")
     name = args.expected_payload
     if (not args.attempt_id or not PurePosixPath(name).name.startswith(f"{args.phase_id}.{args.attempt_id}.")
@@ -472,10 +506,10 @@ def host_payload(args):
     data = result["payloadText"].encode("utf-8")
     if (result.get("payloadPath") != name or b"\x00" in data or
             result.get("payloadSha256") != hashlib.sha256(normalize(data)).hexdigest() or
-            raw != Path(args.result).read_bytes()):
+            raw != file_bytes(Path(args.result))):
         fail("AEI108", "inline payload differs from its accepted path or digest")
-    path = checked_copy(Path(args.repo).resolve(), name, data)
-    return json.dumps({"payloadSha256": normalized_hash(path), "rawSha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    path = checked_copy(Path(os.path.realpath(args.repo)), name, data)
+    return json.dumps({"payloadSha256": normalized_hash(path), "rawSha256": hashlib.sha256(file_bytes(path)).hexdigest()})
 
 
 def validate_phase_fields(args, result, capture=False):
@@ -508,22 +542,22 @@ def validate_phase_fields(args, result, capture=False):
 
 
 def phase_command(args: argparse.Namespace) -> str:
-    result_path = Path(args.result)
+    result_path = selected_file(args.result)
     if result_path.is_symlink() or not result_path.is_file():
         fail("AEI002", "missing or redirected result")
-    raw = result_path.read_bytes()
+    raw = file_bytes(result_path)
     result = load_json(result_path, "phase result")
     expected = validate_phase_fields(args, result)
     payload_text = require_text(result, "payloadPath", "phase result")
     payload_hash = require_text(result, "payloadSha256", "phase result").lower()
-    repo = Path(args.repo).resolve()
+    repo = Path(os.path.realpath(args.repo))
     payload_name, payload_path = relative_path(repo, payload_text)
     expected_name, _ = relative_path(repo, args.expected_payload)
     if payload_name != expected_name:
         fail("AEI107", "phase payload differs from the accepted artifact", 3)
     if not payload_path.is_file():
         fail("AEI107", f"phase payload is missing: {payload_text}", 3)
-    payload_raw = payload_path.read_bytes()
+    payload_raw = file_bytes(payload_path)
     if getattr(args, "inline_payload", False) and (
             not isinstance(result.get("payloadText"), str) or result["payloadText"].encode() != payload_raw):
         fail("AEI107", "inline payload bytes changed", 3)
@@ -537,15 +571,15 @@ def phase_command(args: argparse.Namespace) -> str:
         if (len(task_lines) != expected or any(mark == " " for mark, _ in task_lines)
                 or inventory_hash != args.task_inventory_sha):
             fail("AEI105", "task manifest does not prove all expected tasks complete", 3)
-    if result_path.read_bytes() != raw:
+    if file_bytes(result_path) != raw:
         fail("AEI108", "source result changed")
     if getattr(args, "publish_result", ""):
         name = args.publish_result
         if not args.attempt_id or PurePosixPath(name).name != f"{args.phase_id}.{args.attempt_id}.result.json":
             fail("AEI108", "result publication must be attempt-specific")
         result_path = checked_copy(repo, name, raw)
-    final = result_path.read_bytes()
-    if raw != final or payload_raw != payload_path.read_bytes():
+    final = file_bytes(result_path)
+    if raw != final or payload_raw != file_bytes(payload_path):
         fail("AEI108", "result or payload changed during validation")
     return json.dumps(
         {
@@ -670,10 +704,10 @@ def write_atomic(repo, relative, data, create_only=False):
                 if kernel.GetFileAttributesW(str(directory_path)) & 0x400:
                     fail("AEI601", "State directory is a reparse point")
                 parent = directory_path
-            target_path = parent / basename
+            target_path = confined_file(parent, basename)
             if not create_only and (not target_path.is_file() or kernel.GetFileAttributesW(str(target_path)) & 0x400):
                 fail("AEI601", "State target is missing or a reparse point")
-            temporary_path = parent / temporary
+            temporary_path = confined_file(parent, temporary)
             try:
                 with temporary_path.open("xb") as output:
                     output.write(data)
