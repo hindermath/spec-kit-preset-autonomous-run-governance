@@ -1,0 +1,14 @@
+{
+  "scripts/*": [
+    "README.md"
+  ],
+  "commands/*": [
+    "README.md"
+  ],
+  "templates/*": [
+    "README.md"
+  ],
+  "preset.yml": [
+    "README.md"
+  ]
+}

@@ -1,0 +1,36 @@
+name: Documentation review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: documentation-impact-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  impact:
+    name: Documentation Impact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Validate committed evidence and PR decisions
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          trusted="$(mktemp -d)"
+          source="$BASE"
+          # First installation only. Later PRs must always use the reviewed base.
+          if ! git cat-file -e "$BASE:.github/workflows/documentation-impact.yml"; then
+            source="$HEAD_SHA"
+          fi
+          git show "${source}:.github/documentation_ci.py" > "$trusted/documentation_ci.py"
+          git show "${source}:scripts/documentation_impact.py" > "$trusted/documentation_impact.py"
+          python3 -I -B -c 'import sys,runpy; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module("documentation_ci",run_name="__main__")' "$trusted" --event "$GITHUB_EVENT_PATH"

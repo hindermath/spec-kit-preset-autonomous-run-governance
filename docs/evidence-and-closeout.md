@@ -1,5 +1,7 @@
 # Evidence und Closeout / Evidence and Closeout
 
+[Dokumentation vom Plan bis zum Abschluss prüfen / Review documentation from planning to completion](documentation-impact.md)
+
 [Handbuch / Manual](README.md) | [Recovery / Recovery](recovery-and-troubleshooting.md)
 
 ## Evidence-Kette / Evidence chain

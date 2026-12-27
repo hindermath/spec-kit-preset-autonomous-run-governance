@@ -45,3 +45,15 @@ EN: Guide one explicitly authorized feature run through controlled phases. This 
 Keep technical field names and states unchanged; never alter them just to pass.
 See the [English reader path](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/blob/main/docs/user-guide.EN.md)
 for introduction, terms, example, result and troubleshooting.
+
+## Dokumentationsstand / Documentation status
+
+DE: Prüfe für neue Läufe Zustand 1.2 mit `--base-commit` oder `-BaseCommit`
+aus dem unabhängigen Startnachweis. Melde `documentationImpact.status` und
+den Pfad zu `documentation-impact.json`. Fehlende Pflichtangaben, Widersprüche
+oder veraltete Prüfsummen bedeuten `Blocked`. Nichts ändern oder neu bestätigen.
+
+EN: For new runs validate state 1.2 with `--base-commit` or `-BaseCommit`
+from the independent starting evidence. Report `documentationImpact.status`
+and the path to `documentation-impact.json`. Report `Blocked` on missing
+required data, contradictions or stale digests. Never modify or reapprove.

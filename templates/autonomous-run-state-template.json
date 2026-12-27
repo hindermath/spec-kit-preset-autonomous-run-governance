@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "runId": "00000000-0000-0000-0000-000000000000",
   "featurePath": "specs/NNN-feature",
   "branch": "NNN-feature",
@@ -38,5 +38,10 @@
     "postMergeActions": "N/A",
     "finalValidation": "Pending"
   },
-  "updatedAt": "1970-01-01T00:00:00Z"
+  "updatedAt": "1970-01-01T00:00:00Z",
+  "documentationImpact": {
+    "baseCommit": "REPLACE_WITH_ORIGINAL_COMMIT",
+    "status": "Pending",
+    "sha256": "N/A"
+  }
 }

@@ -1,10 +1,20 @@
 # Versionierung und Kompatibilitaet / Versioning and Compatibility
 
-<!-- current-package: 0.5.1 -->
+<!-- current-package: 0.6.0 -->
 
-DE: Dokumentations-Zielpaar: Autonomous 0.4.7 und Parallel 0.2.9; Mindestversionen und historische Feldtests unten bleiben unverändert. Die neue Paketvorbereitung steht im versionsgebundenen Nachweis.
+Ab 0.6.0 benötigen neue Läufe den [Dokumentationsnachweis](documentation-impact.md)
+und Zustand 1.2 mit unabhängigem Ausgangscommit. 1.0 und 1.1 bleiben ohne
+diesen Parameter für historische Prüfungen lesbar. Keine automatische Migration.
+Bei Wiederaufnahme zuerst die geltenden Regeln abgleichen.
 
-EN: Documentation target pair: Autonomous 0.4.7 and Parallel 0.2.9; minimum versions and historical field tests below remain unchanged. See the version-bound preparation record for the new package.
+From 0.6.0 new runs require [documentation evidence](documentation-impact.md)
+and state 1.2 with an independent starting commit. Without that argument,
+1.0 and 1.1 remain readable for historical inspection. No automatic migration.
+Reconcile applicable rules before resuming.
+
+DE: Historisches Dokumentations-Zielpaar: Autonomous 0.4.7 und Parallel 0.2.9; Mindestversionen und historische Feldtests unten bleiben unverändert. Die neue Paketvorbereitung steht im versionsgebundenen Nachweis.
+
+EN: Historical documentation target pair: Autonomous 0.4.7 and Parallel 0.2.9; minimum versions and historical field tests below remain unchanged. See the version-bound preparation record for the new package.
 
 DE: Paket 0.4.6 ist inzwischen regulär veröffentlicht; [historischer Release-Abschluss](release-0.4.6-validation.md). Die unten datierten Tabellen bewahren den historischen Prüfstand vor Veröffentlichung. Mindestversion, Beispielkombination und tatsächlich geprüfte Kombination bleiben getrennt; dieser Nachlauf behauptet keinen neuen Kombinationstest.
 

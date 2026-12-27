@@ -15,6 +15,9 @@ EN: Runs exactly one fail-closed model-routed Spec Kit phase.
 Usage:
   invoke-autonomous-model-phase.sh -Action Validate|Run|Status -State PATH [OPTIONS]
 
+Required for state 1.2:
+  -BaseCommit SHA
+
 Required for Validate and Run:
   -RunnerConfig PATH
 

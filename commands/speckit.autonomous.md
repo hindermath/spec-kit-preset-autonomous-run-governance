@@ -79,7 +79,7 @@ authority from general autonomy.
    The generated skill heading `Deliver` is a workflow section, not a valid
    machine-state stage. During remote closeout record `Publish`, `Review`, or
    `MergeAndSync` according to the current operation; never persist `Deliver`.
-   Schema `1.1` records merge or publication, default-branch synchronization,
+   Schema `1.2` retains the 1.1 fields and records merge or publication, default-branch synchronization,
    manifest-declared post-merge actions, and final validation separately.
 6. Prove one representative vertical slice and its failing/green contract
    before broad repetition. Group negative cases only when every expected
@@ -163,7 +163,7 @@ not treat a prompt command as an atomic external-process kill.
 
 Finish with task and artifact counts, validation, skipped conditions, review
 state, follow-ups, remote identifiers when authorized, and exact local/remote
-synchronization. Set `Completed` only when every applicable schema-1.1 closeout
+synchronization. Set `Completed` only when every applicable schema-1.2 closeout
 field is terminal and final validation is `Completed`. Do not start the next
 feature implicitly.
 
@@ -281,3 +281,45 @@ reference it through `handoffPath` and `handoffSha256`. On resume check
 predecessor, digest, expiry and starting state. Reassess the combined PR
 head after changes and before merge. No admin bypass for technical findings.
 Existing rules remain unchanged without this profile.
+
+## Pflichtprüfung der Dokumentation / Mandatory documentation review
+
+DE: Für jedes neue Feature, auch `LocalImplementation`, vor der Arbeit den
+vollständigen Ausgangscommit unabhängig sichern. Verwende Zustand 1.2 mit
+`documentationImpact.baseCommit`, `status: Pending` und `sha256: N/A`.
+Prüfe ab Specify Leserwege von README bis zu Beispielen, Vorlagen und
+Sprachpartnern. Widersprüche in Clarify klären. Vor PlanReview `Planned` mit
+`planningReview` und `reviewedDocuments` erfassen. Lege in Tasks konkrete
+Änderungs- und Prüfaufgaben an. Nach der Umsetzung die tatsächlichen Änderungen
+erneut prüfen. Pro Änderung genau eine Entscheidung samt Belegen in
+`specs/<feature>/documentation-impact.json` nach der installierten Vorlage
+`autonomous-documentation-impact-template` erfassen. Bei `Verified` dessen
+SHA-256 über die Rohbytes in `documentationImpact.sha256` binden.
+Für Status, Wiederaufnahme und vor Lieferung und `Completed` den Zustand
+mit dem unabhängig gesicherten Commit wie unten prüfen. Fehlende, veraltete
+oder widersprüchliche Belege blockieren. Betroffene Prüfungen erneut durchführen.
+Der optionale Security Scan bleibt unabhängig.
+
+EN: For every new feature, including `LocalImplementation`, independently
+retain the full starting commit before work. Use state 1.2 with
+`documentationImpact.baseCommit`, `status: Pending` and `sha256: N/A`.
+From Specify trace reader paths from README to examples, templates and
+language partners. Resolve conflicts in Clarify. Before PlanReview record
+`Planned` with `planningReview` and `reviewedDocuments`. Add concrete update
+and verification tasks. Review the actual final changes again. Record one
+decision per change with evidence in `specs/<feature>/documentation-impact.json`
+using the installed `autonomous-documentation-impact-template`. For `Verified`
+bind its raw SHA-256 in `documentationImpact.sha256`. For status, resume,
+before delivery and before `Completed` validate against the independently
+retained commit as below. Missing, stale or inconsistent evidence blocks
+progress. Repeat affected checks. Optional security scanning stays separate.
+
+```bash
+python3 -B .specify/presets/autonomous-run-governance/scripts/autonomous-evidence-core.py documentation-diff --state "$state" --base-commit "$base"
+bash .specify/presets/autonomous-run-governance/scripts/validate-autonomous-run-state.sh --state "$state" --base-commit "$base"
+```
+
+```powershell
+python -B .specify/presets/autonomous-run-governance/scripts/autonomous-evidence-core.py documentation-diff --state $State --base-commit $Base
+pwsh -NoProfile -File .specify/presets/autonomous-run-governance/scripts/validate-autonomous-run-state.ps1 -State $State -BaseCommit $Base
+```

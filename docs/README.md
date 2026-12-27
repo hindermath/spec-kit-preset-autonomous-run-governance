@@ -1,5 +1,7 @@
 # Handbuch Autonomous Run Governance / Autonomous Run Governance Manual
 
+[Dokumentation vom Plan bis zum Abschluss prüfen / Review documentation from planning to completion](documentation-impact.md)
+
 [Zurueck zur Preset-README / Back to the preset README](../README.md)
 
 ## Deutsch

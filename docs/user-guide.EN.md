@@ -1,8 +1,8 @@
 # User guide: autonomous-run-governance
 
-<!-- current-package: 0.5.1 -->
+<!-- current-package: 0.6.0 -->
 
-Package identity: **v0.5.1**. [Preparation and publication boundary](release-0.5.1-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
+Package identity: **v0.6.0**. [Preparation and publication boundary](release-0.6.0-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
 
 [Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](release-0.4.6-validation.md).
 
@@ -82,7 +82,10 @@ Roles describe tasks, not a model name or quality guarantee. Read the actual mod
 
 A model-free script check and an agent assessment are different activities. Model calls, including model-access preflights, can consume quota even when they are read-only. No probe or provider switch is authorized by this documentation. No new dynamic-routing implementation is included.
 
-Documentation target combination: Autonomous **0.4.6**, Parallel **0.2.8**. Parallel's runtime minimum remains Autonomous **>=0.2.2**. Current examples do not claim a new live campaign test.
+New runs use state 1.2. For each feature identify affected instructions during planning.
+[Review them again against the final changes](documentation-impact.md), including
+local work without a commit. Missing or stale evidence blocks completion.
+The earlier 0.4.6 and Parallel 0.2.8 combination is historical.
 
 <a id="help"></a>
 

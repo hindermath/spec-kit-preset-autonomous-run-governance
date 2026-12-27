@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.2",
+  "feature": "fixture",
+  "entries": [
+    {
+      "changeId": "CHG001",
+      "scope": "Internal refactoring",
+      "decision": "NoUpdateRequired",
+      "rationale": "The command and public behavior are unchanged.",
+      "documents": [],
+      "owner": "Maintainer",
+      "audiences": [
+        "Maintainers"
+      ],
+      "readerPaths": [
+        "MaintainerAgent"
+      ],
+      "canonicalSource": "README.md",
+      "navigationImpact": "No entry point changes.",
+      "documentClass": "ActiveSemantic",
+      "languageStrategy": "German first and English second in one file.",
+      "languagePartners": [],
+      "platformAndExampleProof": "No command or platform behavior changed.",
+      "distributionClass": "sourceOnly",
+      "homeSyncRequired": false,
+      "evidence": "README.md",
+      "risk": "N/A",
+      "criticality": "Normal",
+      "reevaluationTrigger": "A public command or reader path changes.",
+      "planningReview": "Checked command references and examples in README.md.",
+      "finalReview": "Rechecked README.md against the implementation diff.",
+      "exampleVerification": "Existing example exercised successfully.",
+      "languageParity": "German and English instructions agree.",
+      "reviewedDocuments": [
+        "README.md"
+      ],
+      "affectedDocuments": [],
+      "validationResults": [
+        "PASS: README example ran locally"
+      ]
+    }
+  ],
+  "changedPaths": [
+    "src.txt"
+  ],
+  "changeSetSha256": "REPLACE_WITH_SNAPSHOT_DIGEST"
+}

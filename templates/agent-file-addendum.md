@@ -78,3 +78,9 @@ exact intended path and unchanged raw SHA-256; all drift fails closed.
   text-first dependency/status/decision rules in Spec, Plan, Tasks, evidence,
   documentation, and retrospective. Installation of this preset does not
   invent a project-specific audience.
+
+## Dokumentation / Documentation
+
+Für jedes Feature bei der Planung und am fertigen Diff die Dokumentation prüfen. Ohne aktuellen Nachweis kein Abschluss. Review documentation for every feature during planning and at final diff. Require current evidence for completion.
+
+`specs/<feature>/documentation-impact.json` · `documentationImpact` · `Verified`
