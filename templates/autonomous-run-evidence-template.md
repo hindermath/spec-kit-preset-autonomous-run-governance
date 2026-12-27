@@ -122,3 +122,13 @@ EN: Guide one explicitly authorized feature run through controlled phases. This 
 Keep technical field names and states unchanged; never alter them just to pass.
 See the [English reader path](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/blob/main/docs/user-guide.EN.md)
 for introduction, terms, example, result and troubleshooting.
+
+## Übergabe / Handoff
+
+- Auftrag, Repo, Feature, Versuch / Request, repository, feature, attempt
+- Vorgänger und Eingabeprüfung / Predecessor and input digest
+- Werkzeug und beobachtete Version / Tool and actual version
+- Ergebnis, Nutzdatei, Roh- und normalisierter SHA-256 / Result, payload, raw and normalized SHA-256
+- Sollfälle, Start, Exitcode, Istfälle, Auslassungen, Fehler / Expected cases, start, exit code, executed cases, skips, failures
+- Technischer Abschluss und ggf. persönliche Entscheidung / Technical completion and any separately required human decision
+- Veröffentlichung und Bereinigung jeweils separat / Publication and cleanup separately

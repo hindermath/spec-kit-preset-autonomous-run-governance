@@ -54,6 +54,9 @@ else
   die "python3 or python is required to validate JSON on macOS/Linux"
 fi
 
+if grep -Eq '"(resultRawSha256|payloadRawSha256)"' "$state"; then
+  "$python_command" "$(dirname "$0")/autonomous-evidence-core.py" recheck --state "$state"
+fi
 "$python_command" - "$state" <<'PY'
 import json
 import re

@@ -1,6 +1,6 @@
 {
   "id": "autonomous-run-governance",
-  "version": "0.4.12",
+  "version": "0.5.0",
   "priority": 70,
   "readers": [
     "docs/user-guide.md",

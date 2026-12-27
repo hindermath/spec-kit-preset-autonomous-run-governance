@@ -281,6 +281,27 @@ try {
     Write-JsonFile $PrePath $Pre
     [void](Invoke-Expected { & pwsh -NoProfile -File $GatePs -Requirements $Requirements -Evidence $PrePath -Head $Head } 0 'PowerShell PreMerge pass')
     if ($HasBash) { [void](Invoke-Expected { & bash $GateSh --requirements $Requirements --evidence $PrePath --head $Head } 0 'Bash PreMerge pass') }
+    $RequirementData.gates[0].expectedCaseIds = @('alpha','beta')
+    Write-JsonFile $Requirements $RequirementData
+    $Pre.requirementsSha256 = Get-NormalizedHash $Requirements
+    $Entries[0].caseExecution = [ordered]@{
+        started = $true
+        exitCode = 0
+        executedCaseIds = @('beta','alpha')
+        skippedCaseIds = @()
+        failedCaseIds = @()
+    }
+    foreach ($expected in @(0,2)) {
+        if ($expected) { $Entries[0].caseExecution.executedCaseIds = @('beta','beta') }
+        Write-JsonFile $PrePath $Pre
+        [void](Invoke-Expected { & pwsh -NoProfile -File $GatePs -Requirements $Requirements -Evidence $PrePath -Head $Head } $expected 'PowerShell exact test inventory')
+        if ($HasBash) { [void](Invoke-Expected { & bash $GateSh --requirements $Requirements --evidence $PrePath --head $Head } $expected 'Bash exact test inventory') }
+    }
+    $RequirementData.gates[0].Remove('expectedCaseIds')
+    $Entries[0].Remove('caseExecution')
+    Write-JsonFile $Requirements $RequirementData
+    $Pre.requirementsSha256 = Get-NormalizedHash $Requirements
+    Write-JsonFile $PrePath $Pre
     $RequirementData.gates[0].requiredCommandTokens = @()
     Write-JsonFile $Requirements $RequirementData
     [void](Invoke-Expected { & pwsh -NoProfile -File $GatePs -Requirements $Requirements -Evidence $PrePath -Head $Head } 2 'Empty required command tokens rejection')

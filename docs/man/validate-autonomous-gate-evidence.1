@@ -51,3 +51,12 @@ before merge because committing it creates a new head and self-invalidates the
 reviewed-head claim. Create PostMerge evidence causally after the merge.
 .SH SEE ALSO
 validate-autonomous-delivery-set(1), validate-autonomous-phase-result(1), git(1)
+.SH HANDOFF
+DE: InlineText bindet den Text vor der externen Nachprüfung. --inline-payload
+ohne --publish-result erfasst nur Text. Erst die unabhängige Nachprüfung
+und atomare Ergebnisbindung erlauben den Abschluss. Neue Laufstände prüfen
+Rohbytes erneut. Pflicht-Testgates verwenden expectedCaseIds und caseExecution.
+EN: InlineText binds text before postflight. --inline-payload without
+--publish-result only captures text. Completion requires independent
+postflight and atomic result binding. New states recheck raw bytes.
+Required test gates use expectedCaseIds and caseExecution.

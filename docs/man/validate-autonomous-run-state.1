@@ -21,3 +21,12 @@ Returns 0 when the state is valid and 2 for invalid input or schema violations.
 .SH PORTABILITY
 Invoke the installed Bash script explicitly through bash because ZIP extraction
 may not preserve executable mode bits. Use PowerShell 7 on Windows.
+.SH HANDOFF
+DE: InlineText bindet den Text vor der externen Nachprüfung. --inline-payload
+ohne --publish-result erfasst nur Text. Erst die unabhängige Nachprüfung
+und atomare Ergebnisbindung erlauben den Abschluss. Neue Laufstände prüfen
+Rohbytes erneut. Pflicht-Testgates verwenden expectedCaseIds und caseExecution.
+EN: InlineText binds text before postflight. --inline-payload without
+--publish-result only captures text. Completion requires independent
+postflight and atomic result binding. New states recheck raw bytes.
+Required test gates use expectedCaseIds and caseExecution.

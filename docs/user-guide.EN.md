@@ -1,8 +1,8 @@
 # User guide: autonomous-run-governance
 
-<!-- current-package: 0.4.12 -->
+<!-- current-package: 0.5.0 -->
 
-Package identity: **v0.4.12**. [Preparation and publication boundary](release-0.4.12-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
+Package identity: **v0.5.0**. [Preparation and publication boundary](release-0.5.0-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
 
 [Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](release-0.4.6-validation.md).
 
@@ -114,3 +114,31 @@ These names identify available starters; they are not an instruction to create e
 - [Manifest and prerequisites](../preset.yml)
 - [Stable command-role contract](../model-routing.json)
 - [Documentation scope, review and test limits](documentation-closeout.md)
+
+## Handoff and resume from 0.5.0
+
+1. Bind request, repository, feature, input snapshot, actual tool and attempt.
+   Only one worker may write to a worktree. A local read-only profile may
+   select `resultTransport: StdoutJson` to return exactly one JSON object.
+   A phase with `payloadTransport: InlineText` includes `payloadText` with
+   normalized `payloadSha256`. Example `expectedPayloadPath` is
+   `.specify/runtime/autonomous-routing/{runId}/{phaseId}.{attemptId}.payload.txt`.
+   The runner saves it for independent postflight without granting the
+   reviewer additional write permissions.
+2. Keep external originals. Atomically bind only the validated result file
+   under the local run directory. State 1.1 and result 1.0 stay compatible.
+   New attempts also bind final `resultRawSha256` and `payloadRawSha256`.
+   `resultSha256` and `payloadSha256` use UTF-8 without BOM and LF.
+   Stop on missing or changed bytes. Preserve interrupted attempts and
+   repeat affected checks only under a new attempt ID.
+3. Declare `expectedCaseIds` before running each mandatory test gate.
+   Record `caseExecution` with `started`, `exitCode`, `executedCaseIds`,
+   `skippedCaseIds` and `failedCaseIds`. Require a launched process,
+   exit 0, a complete unique inventory and empty skip and failure lists.
+   Other gate types can omit both fields.
+4. `Completed` is technical completion. Stop for personal handoff only
+   when explicitly required and only at the agreed scope boundary.
+   Present the usable product and current report. The separate decision
+   must come from the designated person. Repeat affected checks and obtain
+   a new decision on changes. Publication and deletion require separate
+   requests. Record predecessor, content and digest for each series step.

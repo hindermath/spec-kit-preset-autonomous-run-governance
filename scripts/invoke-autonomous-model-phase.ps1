@@ -322,6 +322,9 @@ function Get-AMRRunnerProfile {
     Assert-AMRCondition ([string] $runnerProfileData.routingRole -eq [string] $Phase.routingRole) "Runner-Profil '$profileName' hat die falsche routingRole."
     Assert-AMRCondition (-not [string]::IsNullOrWhiteSpace([string] $runnerProfileData.agentFamily)) "agentFamily fehlt: $profileName"
     Assert-AMRCondition (-not [string]::IsNullOrWhiteSpace([string] $runnerProfileData.executable)) "executable fehlt: $profileName"
+    if ($runnerProfileData.ContainsKey('resultTransport')) {
+        Assert-AMRCondition ($runnerProfileData.resultTransport -ceq 'StdoutJson') 'Invalid resultTransport'
+    }
     Assert-AMRCondition ($runnerProfileData.arguments -is [object[]]) "arguments muss ein Array sein: $profileName"
     Assert-AMRCondition ([string] $Phase.routingRole -ne 'script-only') "script-only-Phase '$($Phase.phaseId)' muss direkt ohne Modellprozess ausgefuehrt werden."
     Assert-AMRCondition (-not [string]::IsNullOrWhiteSpace([string] $runnerProfileData.model)) "model fehlt fuer fail-closed Profil: $profileName"
@@ -442,7 +445,8 @@ function Invoke-AMRCommand {
         Pop-Location
     }
     if($exitCode -eq 0 -and $CommandProfile.ContainsKey('agentFamily') -and
-        [string]$CommandProfile.agentFamily -ceq 'Antigravity' -and [string]$CommandProfile.routingRole -ceq 'fast-mechanical'){
+        (($CommandProfile.ContainsKey('resultTransport') -and $CommandProfile.resultTransport -ceq 'StdoutJson') -or (
+        [string]$CommandProfile.agentFamily -ceq 'Antigravity' -and [string]$CommandProfile.routingRole -ceq 'fast-mechanical'))){
         # The host owns result persistence; a read-only model must never need
         # write_file permission merely to hand its structured phase result back.
         Write-AMRNativeReadOnlyResult -Output $output -Path ([string]$Values.outputFile)
@@ -547,6 +551,13 @@ if ($Action -eq 'Status') {
 Assert-AMRCondition (-not [string]::IsNullOrWhiteSpace($RunnerConfig)) 'RunnerConfig ist fuer Validate und Run erforderlich.'
 $runnerData = Read-AMRJson ([IO.Path]::GetFullPath($RunnerConfig))
 
+if ($Action -in @('Validate','Run') -and @($stateData.routing.phases | Where-Object {
+        $_.status -ceq 'Completed' -and $_.ContainsKey('resultRawSha256') }).Count) {
+    $python = Get-Command python3 -ErrorAction SilentlyContinue
+    if ($null -eq $python) { $python = Get-Command python -ErrorAction Stop }
+    & $python.Source (Join-Path $PSScriptRoot 'autonomous-evidence-core.py') recheck --state $statePath
+    Assert-AMRCondition ($LASTEXITCODE -eq 0) 'Prior attempt failed revalidation'
+}
 if ($Action -eq 'Validate') {
     foreach ($phase in @($stateData.routing.phases)) {
         if ([string] $phase.routingRole -ne 'script-only') {
@@ -617,7 +628,13 @@ if ($taskManifest) {
     $taskInventorySha = [string] (($contractOutput -join "`n" | ConvertFrom-Json).taskInventorySha256)
 }
 $fullPrompt += "`nUse this exact attemptId in the phase-result JSON: $attemptId"
-if ('-HarnessArgumentsJson' -cin @($runnerProfileData.arguments) -or
+$inline = $phase.ContainsKey('payloadTransport')
+if ($inline) {
+    Assert-AMRCondition ($phase.payloadTransport -ceq 'InlineText') 'Invalid payloadTransport'
+    $fullPrompt += "`nReturn payloadText as UTF-8 text in the result. Do not write files. Use payloadPath=$expectedPayload and normalized payloadSha256."
+}
+if (($runnerProfileData.ContainsKey('resultTransport') -and $runnerProfileData.resultTransport -ceq 'StdoutJson') -or
+    '-HarnessArgumentsJson' -cin @($runnerProfileData.arguments) -or
     ([string]$runnerProfileData.agentFamily -ceq 'Antigravity' -and [string]$runnerProfileData.routingRole -ceq 'fast-mechanical')) {
     $fullPrompt += "`nReturn the phase-result JSON object on standard output; the configured result adapter owns writing the runner result file."
 } else {
@@ -719,13 +736,38 @@ try {
     }
 
     Assert-AMRCondition (Test-Path -LiteralPath $outputFile -PathType Leaf) "Phase '$PhaseId' produced no structured result."
+    $sourceRaw = (Get-FileHash -LiteralPath $outputFile -Algorithm SHA256).Hash.ToLowerInvariant()
+    $publish = ".specify/runtime/autonomous-routing/$($stateData.runId)/$PhaseId.$attemptId.result.json"
+    Assert-AMRCondition ([string]::Equals((Resolve-AMRPhysicalProgramPath $Worktree $Worktree), $script:TrustedRepositoryRoot, $stateComparison)) 'State and runner must use the same physical repository'
+    $localDirectory = Split-Path -Parent (Join-Path $repositoryRoot $publish)
+    Assert-AMROutputDirectoryBoundary $repositoryRoot $localDirectory
+    [void](New-Item -ItemType Directory -Path $localDirectory -Force)
+    Assert-AMROutputDirectoryBoundary $repositoryRoot $localDirectory
+    $phaseArgs = @{
+        Repo = $Worktree
+        Result = $outputFile
+        PhaseId = $PhaseId
+        AttemptId = $attemptId
+        ExitCode = [int]$execution.exitCode
+        ExpectedTasks = $expectedTasks
+        ExpectedPayload = $expectedPayload
+        TaskManifest = $taskManifest
+        TaskInventorySha = $taskInventorySha
+        InlinePayload = $inline
+    }
+    $validator = Join-Path $PSScriptRoot 'validate-autonomous-phase-result.ps1'
+    if ($inline) {
+        Assert-AMRCondition ($expectedPayload.StartsWith(".specify/runtime/autonomous-routing/$($stateData.runId)/", [StringComparison]::Ordinal)) 'Invalid inline payload directory'
+        $capture = @(& $validator @phaseArgs 2>&1)
+        Assert-AMRCondition ($LASTEXITCODE -eq 0) "Invalid read-only payload: $($capture -join ' ')"
+    }
+    $payloadRaw = (Get-FileHash -LiteralPath $values.payloadPath -Algorithm SHA256).Hash.ToLowerInvariant()
     # The locally configured postflight runs after the model and supplies the
     # gate decision; the model's gatesSatisfied flag cannot grant completion.
     $gate = Invoke-AMRCommand $runnerProfileData.postflight $values $Worktree
-    $validationOutput = @(& (Join-Path $PSScriptRoot 'validate-autonomous-phase-result.ps1') `
-        -Repo $Worktree -Result $outputFile -PhaseId $PhaseId -AttemptId $attemptId -ExitCode ([int] $execution.exitCode) `
-        -ExpectedTasks $expectedTasks -ExpectedPayload $expectedPayload -GateExitCode ([int] $gate.exitCode) `
-        -TaskManifest $taskManifest -TaskInventorySha $taskInventorySha 2>&1)
+    Assert-AMRCondition ((Get-FileHash -LiteralPath $outputFile).Hash.ToLowerInvariant() -ceq $sourceRaw) 'Phase result changed during postflight'
+    Assert-AMRCondition ((Get-FileHash -LiteralPath $values.payloadPath).Hash.ToLowerInvariant() -ceq $payloadRaw) 'Payload changed during postflight'
+    $validationOutput = @(& $validator @phaseArgs -GateExitCode ([int]$gate.exitCode) -PublishResult $publish 2>&1)
     $validationExitCode = if ($null -eq $LASTEXITCODE) { 0 } else { $LASTEXITCODE }
     if ($validationExitCode -ne 0) {
         $reason = "Phase '$PhaseId' semantic result validation failed: $($validationOutput -join ' ')"
@@ -739,7 +781,10 @@ try {
     $timestamp = [DateTime]::UtcNow.ToString('o')
     $phase.status = 'Completed'
     $phase.exitCode = 0
-    $phase.resultPath = [IO.Path]::GetRelativePath($repositoryRoot, $outputFile).Replace('\\', '/')
+    Assert-AMRCondition ($validation.rawSha256 -ceq $sourceRaw -and $validation.payloadRawSha256 -ceq $payloadRaw) 'Final output differs from approved content'
+    $phase.resultPath = $publish
+    $phase.resultRawSha256 = $sourceRaw
+    $phase.payloadRawSha256 = $payloadRaw
     $phase.resultSha256 = $resultHash
     $phase.updatedAt = $timestamp
     $nextPhase = @($stateData.routing.phases | Where-Object { [string] $_.status -in @('Pending', 'NeedsRevalidation') }) | Select-Object -First 1
