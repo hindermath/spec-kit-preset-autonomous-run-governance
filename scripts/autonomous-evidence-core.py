@@ -448,13 +448,107 @@ def checked_copy(repo, name, data):
     return target
 
 
-def recheck(state_path):
+def documentation_file(repo: Path, name: str) -> Path:
+    relative, path = relative_path(repo, name)
+    if (relative != name or ":" in name or ".git" in (part.casefold() for part in PurePosixPath(name).parts)
+            or path.resolve(strict=False) != path):
+        fail("AEI109", "documentation evidence requires a literal, non-link repository path")
+    return path
+
+
+def documentation_diff(repo: Path, base: str, excluded: set[str]) -> dict:
+    """Compare final worktree bytes with Git blobs. Never stage or refresh the index."""
+    options = ("--name-only", "-z", "--no-renames", "--no-ext-diff")
+    names = set(git_nul_fields(repo, "--no-optional-locks", "diff", *options, base, "--"))
+    names.update(git_nul_fields(repo, "ls-files", "-z", "--others", "--exclude-standard"))
+    staged = set(git_nul_fields(repo, "--no-optional-locks", "diff", "--cached", *options, "HEAD", "--"))
+    if staged.intersection(git_nul_fields(repo, "--no-optional-locks", "diff", *options, "--")) - excluded:
+        fail("AEI109", "staged and working copies disagree on a staged path")
+    blobs = {}
+    for row in git_nul_fields(repo, "ls-tree", "-r", "-z", base):
+        metadata, name = row.split("\t", 1)
+        if name in names:
+            mode, kind, oid = metadata.split()
+            if kind != "blob" or mode not in ("100644", "100755"):
+                fail("AEI109", "only regular files can enter documentation review")
+            blobs[name] = oid
+    result = {}
+    for name in sorted(names - excluded):
+        path = documentation_file(repo, name)
+        before = run_git_bytes(repo, "cat-file", "blob", blobs[name]) if name in blobs else None
+        after = file_bytes(path) if path.exists() else None
+        if before is None and after is None:
+            fail("AEI109", "documentation inventory changed during inspection")
+        result[name] = before, after
+    return result
+
+
+def check_documentation(state_path, base, inventory=False):
+    """The operator supplies the original commit independently of mutable run state."""
+    import documentation_impact as impact
+
+    state = impact.load(file_bytes(state_path))
+    if (not isinstance(state, dict) or state.get("schemaVersion") != "1.2"
+            or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", base)):
+        fail("AEI109", "new runs require state 1.2 and a trusted full --base-commit")
+    feature = f"specs/{state_path.parent.name}"
+    if (state_path.name != "autonomous-run-state.json" or state_path.parent.parent.name != "specs"
+            or state.get("featurePath") != feature):
+        fail("AEI109", "documentation state must match its exact feature directory")
+    repo = state_path.parents[2]
+    if Path(run_git(repo, "rev-parse", "--show-toplevel").strip()).resolve() != repo:
+        fail("AEI109", "documentation state must be under the project root")
+    binding = state.get("documentationImpact")
+    if not isinstance(binding, dict) or binding.get("baseCommit") != base:
+        fail("AEI109", "missing documentation binding or wrong original commit")
+    if run_git(repo, "rev-parse", "--verify", base + "^{commit}").strip() != base:
+        fail("AEI109", "starting commit must be a full Git commit ID")
+    run_git(repo, "merge-base", "--is-ancestor", base, "HEAD")
+    record_path = f"{feature}/documentation-impact.json"
+    excluded = {record_path, f"{feature}/{state_path.name}"}
+
+    def read(name):
+        if name in excluded:
+            raise ValueError("the review cannot cite itself or its checkpoint")
+        return file_bytes(documentation_file(repo, name))
+
+    if inventory:
+        paths = documentation_diff(repo, base, excluded)
+        return json.dumps({"changedPaths": sorted(paths), "changeSetSha256": impact.digest(paths)})
+    stage = state.get("stage")
+    status = binding.get("status")
+    if status == "Verified":
+        raw = file_bytes(documentation_file(repo, record_path))
+        if hashlib.sha256(raw).hexdigest() != binding.get("sha256"):
+            fail("AEI109", "documentation review changed since acceptance")
+        record = impact.load(raw)
+        if not isinstance(record, dict) or record.get("feature") != state_path.parent.name:
+            fail("AEI109", "documentation review belongs to another feature")
+        impact.validate(record, documentation_diff(repo, base, excluded), read)
+    elif (state.get("status") == "Completed" or stage in ("Publish", "Review", "MergeAndSync", "Retrospective")
+          or state.get("closeout", {}).get("finalValidation") == "Completed" or binding.get("sha256") != "N/A"):
+        fail("AEI109", "current Verified documentation review required before closeout")
+    elif status == "Planned":
+        require_text(binding, "planningReview", "documentationImpact")
+        reviewed = binding.get("reviewedDocuments")
+        if not isinstance(reviewed, list) or not reviewed or not all(isinstance(p, str) for p in reviewed):
+            fail("AEI109", "list the reader paths reviewed during planning")
+        for name in reviewed:
+            read(name)
+    elif status != "Pending" or stage not in ("Preflight", "Specify", "Clarify", "Checklists", "Plan"):
+        fail("AEI109", "documentation review must be Planned before plan review")
+    return ""
+
+
+def recheck(state_path, base=""):
     """Read-only replay of runner-owned bindings, preserving older schema 1.1 states."""
     state_path = selected_file(state_path)
+    state = load_json(state_path, "run state")
+    if base or state.get("schemaVersion") == "1.2" or "documentationImpact" in state:
+        check_documentation(state_path, base)
     if state_path.parent.parent.name != "specs":
         fail("AEI108", "run state must be feature-local")
-    state = load_json(state_path, "run state")
-    for item in state.get("routing", {}).get("phases", []):
+    for item in (state.get("routing") or {}).get("phases", []):
         if item.get("status") != "Completed" or not {"resultRawSha256", "payloadRawSha256"}.intersection(item):
             continue
         repo = state_path.parents[2]
@@ -922,7 +1016,10 @@ def parser() -> argparse.ArgumentParser:
     phase.add_argument("--task-inventory-sha", default="")
     phase.add_argument("--publish-result", default="")
     phase.add_argument("--inline-payload", action="store_true")
-    commands.add_parser("recheck").add_argument("--state", required=True)
+    for name in ("recheck", "documentation-diff"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--state", required=True)
+        sub.add_argument("--base-commit", default="", required=name == "documentation-diff")
     handoff = commands.add_parser("handoff")
     for field in ("run-id", "scope", "feature-path", "report", "product", "decision"):
         handoff.add_argument("--" + field, required=True)
@@ -951,7 +1048,9 @@ def main() -> int:
         elif args.command == "phase":
             output = host_payload(args) if args.inline_payload and not args.publish_result else phase_command(args)
         elif args.command == "recheck":
-            output = recheck(Path(args.state))
+            output = recheck(Path(args.state), args.base_commit)
+        elif args.command == "documentation-diff":
+            output = check_documentation(selected_file(args.state), args.base_commit, inventory=True)
         elif args.command == "handoff":
             output = handoff_command(args)
         elif args.command == "task-contract":
@@ -968,6 +1067,9 @@ def main() -> int:
         return exc.exit_code
     except (OSError, UnicodeError) as exc:
         print(f"ERROR AEI001: {exc}", file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print(f"ERROR AEI109: {exc}", file=sys.stderr)
         return 2
 
 

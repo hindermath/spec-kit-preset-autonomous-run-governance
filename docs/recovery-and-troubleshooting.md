@@ -1,5 +1,7 @@
 # Recovery und Fehlersuche / Recovery and Troubleshooting
 
+[Dokumentation vom Plan bis zum Abschluss prüfen / Review documentation from planning to completion](documentation-impact.md)
+
 [Handbuch / Manual](README.md) | [Kompatibilitaet / Compatibility](compatibility.md)
 
 ## Deutsch

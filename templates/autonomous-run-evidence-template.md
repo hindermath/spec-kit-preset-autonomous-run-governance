@@ -158,3 +158,9 @@ autonomous execution, even if an independent run overlaps. Completion after
 resume contributes once each to `started`, `executed` and `completed` under
 the same identity. Verify the original evidence before cleanup. This template
 does not start measurement.
+
+## Dokumentation / Documentation
+
+Ausgangscommit, Planprüfung, Aufgaben, Entscheidung je Änderung, Endprüfung und Prüfsumme verknüpfen. Link starting commit, planning review, tasks, decision per change, final review and digest.
+
+`specs/<feature>/documentation-impact.json` · `documentationImpact` · `Verified`

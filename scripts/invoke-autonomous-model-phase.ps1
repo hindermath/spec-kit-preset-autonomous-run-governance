@@ -20,6 +20,10 @@
 .PARAMETER State
     Feature-lokaler autonomous-run-state.json.
 
+.PARAMETER BaseCommit
+    Ab Zustand 1.2 den unabhängig gesicherten Ausgangscommit angeben.
+    For state 1.2 provide the independently retained original commit.
+
 .PARAMETER RunnerConfig
     Lokale, nicht versionierte JSON-Datei mit Agent- und Modellprofilen.
 
@@ -45,10 +49,10 @@
     Json oder barrierearmer Text.
 
 .EXAMPLE
-    pwsh -NoProfile -File scripts/invoke-autonomous-model-phase.ps1 -Action Validate -State specs/025-feature/autonomous-run-state.json -RunnerConfig ~/.home-baseline/spec-kit/runner-profiles.local.json
+    pwsh -NoProfile -File scripts/invoke-autonomous-model-phase.ps1 -Action Validate -State specs/025-feature/autonomous-run-state.json -BaseCommit $Base -RunnerConfig ~/.home-baseline/spec-kit/runner-profiles.local.json
 
 .EXAMPLE
-    pwsh -NoProfile -File scripts/invoke-autonomous-model-phase.ps1 -Action Run -State specs/025-feature/autonomous-run-state.json -RunnerConfig ~/.home-baseline/spec-kit/runner-profiles.local.json -PhaseId plan-review -Prompt 'Review the accepted plan.'
+    pwsh -NoProfile -File scripts/invoke-autonomous-model-phase.ps1 -Action Run -State specs/025-feature/autonomous-run-state.json -BaseCommit $Base -RunnerConfig ~/.home-baseline/spec-kit/runner-profiles.local.json -PhaseId plan-review -Prompt 'Review the accepted plan.'
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -67,7 +71,8 @@ param(
     [string] $PromptFile = '',
     [string] $OutputDirectory = '',
     [ValidateSet('Json', 'Text')]
-    [string] $OutputFormat = 'Json'
+    [string] $OutputFormat = 'Json',
+    [string] $BaseCommit = ''
 )
 
 Set-StrictMode -Version Latest
@@ -543,6 +548,11 @@ if (Test-Path -LiteralPath $executionPolicy -PathType Leaf) {
 $catalog = Get-AMRRoutingCatalog ([IO.Path]::GetFullPath($RoutingRoot))
 Assert-AMRPhaseContract $stateData $catalog
 
+$currentRun = $BaseCommit -or $stateData['schemaVersion'] -eq '1.2' -or $stateData.ContainsKey('documentationImpact')
+if ($currentRun) {
+    $null = & (Join-Path $PSScriptRoot 'validate-autonomous-run-state.ps1') -State $statePath -BaseCommit $BaseCommit
+}
+
 if ($Action -eq 'Status') {
     Write-AMRStatus $stateData $OutputFormat
     exit 0
@@ -551,7 +561,7 @@ if ($Action -eq 'Status') {
 Assert-AMRCondition (-not [string]::IsNullOrWhiteSpace($RunnerConfig)) 'RunnerConfig ist fuer Validate und Run erforderlich.'
 $runnerData = Read-AMRJson ([IO.Path]::GetFullPath($RunnerConfig))
 
-if ($Action -in @('Validate','Run') -and @($stateData.routing.phases | Where-Object {
+if (-not $currentRun -and $Action -in @('Validate','Run') -and @($stateData.routing.phases | Where-Object {
         $_.status -ceq 'Completed' -and $_.ContainsKey('resultRawSha256') }).Count) {
     $python = Get-Command python3 -ErrorAction SilentlyContinue
     if ($null -eq $python) { $python = Get-Command python -ErrorAction Stop }

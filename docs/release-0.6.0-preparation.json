@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "presetId": "autonomous-run-governance",
+  "packageVersion": "0.6.0",
+  "historicalPublicationVersion": "0.4.6",
+  "candidate_status": "Prepared",
+  "release_status": "NotEstablishedAtPreparation",
+  "sourceCommit": "b3a274639e8593a2648df54d2c66dec75405f956",
+  "previousReleaseVersion": "0.5.1",
+  "externalPublicationEvidence": "https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases/tag/v0.6.0",
+  "runtimeChanged": true,
+  "generatorSchemaChanged": false,
+  "changeKind": "MandatoryDocumentationImpact",
+  "authorizationReference": "Requested mandatory documentation review for new autonomous features.",
+  "preparedAt": "2026-12-27T15:02:02.666913+00:00",
+  "runtimeChangeApproved": true
+}

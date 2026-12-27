@@ -1,12 +1,12 @@
-.TH VALIDATE-AUTONOMOUS-RUN-STATE 1 "September 2026" "autonomous-run-governance 0.4.4" "User Commands"
+.TH VALIDATE-AUTONOMOUS-RUN-STATE 1 "September 2026" "autonomous-run-governance 0.6.0" "User Commands"
 .SH NAME
 validate-autonomous-run-state \- validate resumable autonomous Spec Kit run state
 .SH SYNOPSIS
 .B bash validate-autonomous-run-state.sh
-.BI --state " FILE"
+.BI --state " FILE" --base-commit " SHA"
 .PP
 .B pwsh -NoProfile -File validate-autonomous-run-state.ps1
-.BI -State " FILE"
+.BI -State " FILE" -BaseCommit " SHA"
 .SH DESCRIPTION
 Validates the feature-local autonomous-run-state JSON schema, checkpoint fields,
 task counters, lifecycle state, stop boundary, and authority revalidation flag.
@@ -30,3 +30,11 @@ EN: InlineText binds text before postflight. --inline-payload without
 --publish-result only captures text. Completion requires independent
 postflight and atomic result binding. New states recheck raw bytes.
 Required test gates use expectedCaseIds and caseExecution.
+
+.SH DOCUMENTATION
+DE: Neue Läufe benötigen Schema 1.2 und den unabhängig gesicherten Ausgangscommit.
+Vor Abschluss die Dokumentation mit dem aktuellen Arbeitsbaum abgleichen.
+Ohne Commit-Argument nur ältere Zustände 1.0 und 1.1 prüfen.
+EN: New runs require state 1.2 and the independently saved start commit.
+Recheck documentation against the current worktree before completion.
+Only historical 1.0 and 1.1 states may omit the commit argument.

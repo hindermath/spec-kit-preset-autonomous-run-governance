@@ -1,5 +1,7 @@
 # Lebenszyklus und Operationen / Lifecycle and Operations
 
+[Dokumentation vom Plan bis zum Abschluss prüfen / Review documentation from planning to completion](documentation-impact.md)
+
 [Handbuch / Manual](README.md) | [Evidence und Closeout / Evidence and closeout](evidence-and-closeout.md)
 
 ## Zustandsmodell / State model

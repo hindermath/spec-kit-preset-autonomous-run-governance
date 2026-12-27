@@ -32,3 +32,9 @@ The plan MUST:
 
 `LocalImplementation` remains the plan default unless current authority clearly
 delegates `PublishPR` or `MergeAndSync`.
+
+## Dokumentation / Documentation
+
+Vor PlanReview die maßgebliche Quelle, Leserwege, Beispiele und Sprachpartner in `planningReview` und `reviewedDocuments` festhalten. Before PlanReview capture the authoritative source, reader paths, examples and language partners in `planningReview` and `reviewedDocuments`.
+
+`specs/<feature>/documentation-impact.json` · `documentationImpact` · `Verified`

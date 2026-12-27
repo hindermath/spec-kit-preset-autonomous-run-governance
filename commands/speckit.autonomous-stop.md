@@ -44,3 +44,6 @@ EN: Guide one explicitly authorized feature run through controlled phases. This 
 Keep technical field names and states unchanged; never alter them just to pass.
 See the [English reader path](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/blob/main/docs/user-guide.EN.md)
 for introduction, terms, example, result and troubleshooting.
+
+DE: Erhalte `documentationImpact` und den unabhängigen Ausgangscommit beim Stop.
+EN: Preserve `documentationImpact` and the independent starting commit on stop.

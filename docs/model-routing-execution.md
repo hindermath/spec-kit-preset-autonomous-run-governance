@@ -3,6 +3,14 @@
 Documentation impact: `UpdateRequired`. Owner: preset maintainers.
 Audience: autonomous-run operators. Source-only distribution; no Home sync.
 
+DE: Für Zustand 1.2 bei Validate, Run und Status mit `-BaseCommit` den
+unabhängig gesicherten Ausgangscommit mitgeben. Die [Dokumentationsprüfung](documentation-impact.md)
+läuft vor der Aktion und meldet veraltete Nachweise.
+
+EN: For state 1.2 pass the independently retained starting commit via
+`-BaseCommit` for Validate, Run and Status. [Documentation review](documentation-impact.md)
+runs before the action and reports stale evidence.
+
 DE: Der normale Phasenrunner kann die Ausfuehrungspolicy aus
 `model-routing-governance/scripts/execution-policy.psm1` unter `RoutingRoot`
 laden. Sie bindet Worktree und `PWD` an denselben physischen Pfad, transportiert

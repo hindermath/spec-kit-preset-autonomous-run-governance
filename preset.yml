@@ -3,8 +3,8 @@ schema_version: "1.0"
 preset:
   id: "autonomous-run-governance"
   name: "Autonomous Run Governance"
-  version: "0.5.1"
-  description: "Adds permission-bounded autonomous delivery and an optional policy-driven intake-review gate before feature creation."
+  version: "0.6.0"
+  description: "Adds permission-bounded autonomous delivery, mandatory documentation review and optional intake review."
   author: "Thorsten Hindermann"
   repository: "https://github.com/hindermath/spec-kit-preset-autonomous-run-governance"
   license: "MIT"
@@ -62,6 +62,11 @@ provides:
       name: "autonomous-run-state-template"
       file: "templates/autonomous-run-state-template.json"
       description: "Machine-readable lifecycle checkpoint for stop and resume"
+
+    - type: "template"
+      name: "autonomous-documentation-impact-template"
+      file: "templates/autonomous-documentation-impact-template.json"
+      description: "Feature documentation review bound to the final working tree"
 
     - type: "template"
       name: "autonomous-runner-profiles-template"

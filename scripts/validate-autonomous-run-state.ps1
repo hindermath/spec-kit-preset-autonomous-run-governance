@@ -16,13 +16,18 @@ Feature-lokale Datei autonomous-run-state.json.
 
 Feature-local autonomous-run-state.json file.
 
+.PARAMETER BaseCommit
+Vertrauenswürdiger Ausgangscommit für neue Läufe mit Schema 1.2.
+Trusted original commit for new runs with schema 1.2.
+
 .EXAMPLE
-pwsh -NoProfile -File scripts/validate-autonomous-run-state.ps1 -State specs/028-feature/autonomous-run-state.json
+pwsh -NoProfile -File scripts/validate-autonomous-run-state.ps1 -State specs/028-feature/autonomous-run-state.json -BaseCommit $Base
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [string]$State
+    [string]$State,
+    [string]$BaseCommit = ''
 )
 
 Set-StrictMode -Version Latest
@@ -39,7 +44,8 @@ function Test-AutonomousRunState {
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [string]$State
+        [string]$State,
+        [string]$BaseCommit = ''
     )
 
     $Errors = [System.Collections.Generic.List[string]]::new()
@@ -101,8 +107,8 @@ function Test-AutonomousRunState {
     }
 
     $SchemaVersion = Get-TextProperty -Object $Data -Name 'schemaVersion'
-    if ($SchemaVersion -notin @('1.0', '1.1')) {
-        $Errors.Add('State schemaVersion must be 1.0 or 1.1')
+    if ($SchemaVersion -notin @('1.0', '1.1', '1.2')) {
+        $Errors.Add('State schemaVersion must be 1.0, 1.1 or 1.2')
     }
 
     $RunId = Get-RequiredText -Object $Data -Name 'runId' -Label 'state'
@@ -285,11 +291,11 @@ function Test-AutonomousRunState {
     $SafeBoundary = Get-RequiredText -Object $Stop -Name 'safeBoundary' -Label 'state.stop'
 
     $CloseoutValues = @{}
-    if ($SchemaVersion -eq '1.1') {
+    if ($SchemaVersion -in @('1.1', '1.2')) {
         $CloseoutProperty = $Data.PSObject.Properties['closeout']
         $Closeout = if ($null -eq $CloseoutProperty) { $null } else { $CloseoutProperty.Value }
         if ($Closeout -isnot [pscustomobject]) {
-            $Errors.Add('State.closeout must be an object for schema 1.1')
+            $Errors.Add('State.closeout must be an object for schema 1.1 or 1.2')
             $Closeout = [pscustomobject]@{}
         }
         foreach ($Field in @('mergeOrPublication', 'defaultBranchSync', 'postMergeActions', 'finalValidation')) {
@@ -331,7 +337,7 @@ function Test-AutonomousRunState {
     if ($Status -eq 'Completed' -and $Authority) {
         $Errors.Add('Completed state cannot retain authorityRevalidationRequired')
     }
-    if ($SchemaVersion -eq '1.1' -and $Status -eq 'Completed') {
+    if ($SchemaVersion -in @('1.1', '1.2') -and $Status -eq 'Completed') {
         if ($CloseoutValues['finalValidation'] -ne 'Completed') {
             $Errors.Add('Completed state requires closeout.finalValidation Completed')
         }
@@ -364,12 +370,13 @@ function Test-AutonomousRunState {
         }
     }
 
-    if ($Errors.Count -eq 0 -and $SchemaVersion -eq '1.1' -and
-        (Select-String -LiteralPath $State -Pattern '"(resultRawSha256|payloadRawSha256)"' -Quiet)) {
+    if ($Errors.Count -eq 0 -and ($BaseCommit -or $SchemaVersion -eq '1.2' -or
+        $null -ne $Data.PSObject.Properties['documentationImpact'] -or
+        (Select-String -LiteralPath $State -Pattern '"(resultRawSha256|payloadRawSha256)"' -Quiet))) {
         $python = Get-Command python3 -ErrorAction SilentlyContinue
         if ($null -eq $python) { $python = Get-Command python -ErrorAction Stop }
-        & $python.Source (Join-Path $PSScriptRoot 'autonomous-evidence-core.py') recheck --state $State
-        if ($LASTEXITCODE -ne 0) { $Errors.Add('Stored phase evidence failed revalidation') }
+        & $python.Source -B (Join-Path $PSScriptRoot 'autonomous-evidence-core.py') recheck --state $State "--base-commit=$BaseCommit"
+        if ($LASTEXITCODE -ne 0) { $Errors.Add('Stored evidence failed revalidation') }
     }
     if ($Errors.Count -gt 0) {
         foreach ($Message in $Errors) { [Console]::Error.WriteLine("ERROR: $Message") }
@@ -380,5 +387,5 @@ function Test-AutonomousRunState {
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    Test-AutonomousRunState -State $State
+    Test-AutonomousRunState -State $State -BaseCommit $BaseCommit
 }

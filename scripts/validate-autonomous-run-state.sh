@@ -8,10 +8,11 @@ usage() {
 validate-autonomous-run-state.sh - validate resumable autonomous-run state
 
 Usage:
-  bash validate-autonomous-run-state.sh --state FILE
+  bash validate-autonomous-run-state.sh --state FILE [--base-commit SHA]
 
 Options:
   --state FILE   Feature-local autonomous-run-state.json.
+  --base-commit SHA   Trusted start commit, required for new runs (state 1.2).
   -h, --help     Show this help.
 
 The command is read-only. A successful result does not start, stop, resume,
@@ -25,8 +26,14 @@ die() {
 }
 
 state=""
+base_commit=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --base-commit)
+      [ $# -ge 2 ] && [ -n "$2" ] || die "--base-commit needs a full SHA"
+      base_commit="$2"
+      shift 2
+      ;;
     --state)
       [ $# -ge 2 ] || die "--state needs a file"
       state="$2"
@@ -54,10 +61,9 @@ else
   die "python3 or python is required to validate JSON on macOS/Linux"
 fi
 
-if grep -Eq '"(resultRawSha256|payloadRawSha256)"' "$state"; then
-  "$python_command" "$(dirname "$0")/autonomous-evidence-core.py" recheck --state "$state"
-fi
-"$python_command" - "$state" <<'PY'
+script_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+"$python_command" -B - "$state" "$base_commit" "$script_dir" <<'PY'
+import subprocess
 import json
 import re
 import sys
@@ -107,8 +113,8 @@ if not isinstance(data, dict):
     data = {}
 
 schema_version = text(data.get("schemaVersion")).strip()
-if schema_version not in ("1.0", "1.1"):
-    errors.append("state schemaVersion must be 1.0 or 1.1")
+if schema_version not in ("1.0", "1.1", "1.2"):
+    errors.append("state schemaVersion must be 1.0, 1.1 or 1.2")
 
 run_id = require_text(data, "runId", "state")
 try:
@@ -285,9 +291,9 @@ closeout = data.get("closeout")
 optional_closeout_states = ("N/A", "Pending", "Completed", "Failed", "NeedsRevalidation")
 required_closeout_states = ("Pending", "Completed", "Failed", "NeedsRevalidation")
 closeout_values = {}
-if schema_version == "1.1":
+if schema_version in ("1.1", "1.2"):
     if not isinstance(closeout, dict):
-        errors.append("state.closeout must be an object for schema 1.1")
+        errors.append("state.closeout must be an object for schema 1.1 or 1.2")
         closeout = {}
     for field in (
         "mergeOrPublication",
@@ -326,7 +332,7 @@ if status == "Completed" and next_action != "N/A":
     errors.append("Completed state requires nextExactAction N/A")
 if status == "Completed" and authority is not False:
     errors.append("Completed state cannot retain authorityRevalidationRequired")
-if schema_version == "1.1" and status == "Completed":
+if schema_version in ("1.1", "1.2") and status == "Completed":
     if closeout_values.get("finalValidation") != "Completed":
         errors.append("Completed state requires closeout.finalValidation Completed")
     if delivery_mode == "MergeAndSync":
@@ -354,6 +360,13 @@ if errors:
     for message in errors:
         print(f"ERROR: {message}", file=sys.stderr)
     raise SystemExit(2)
+
+if (sys.argv[2] or schema_version == "1.2" or "documentationImpact" in data
+        or any("resultRawSha256" in p or "payloadRawSha256" in p for p in (routing or {}).get("phases", []))):
+    core = Path(sys.argv[3]) / "autonomous-evidence-core.py"
+    if subprocess.run([sys.executable, "-B", core, "recheck", "--state", path,
+                       "--base-commit", sys.argv[2]]).returncode:
+        raise SystemExit(2)
 
 print(
     f"PASS: run {run_id}, feature {feature_path}, stage {stage}, "

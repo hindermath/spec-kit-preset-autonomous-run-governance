@@ -42,3 +42,9 @@ cannot grant current delivery authority.
   exception is implied.
 - Workflow learning separates correctness/evidence fixes from efficiency
   preferences and rejects project-specific behavior from portable governance.
+
+## Dokumentation / Documentation
+
+Die Dokumentationsprüfung gilt für alle neuen autonomen Features einschließlich lokaler Arbeit ohne Commit. Documentation review applies to all new autonomous features including local work without a commit.
+
+`specs/<feature>/documentation-impact.json` · `documentationImpact` · `Verified`

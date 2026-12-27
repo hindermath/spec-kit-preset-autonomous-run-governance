@@ -51,3 +51,9 @@
 - Make stop/resume tasks explicit when long-running or remotely delivered work
   is in scope. A deliberate pause records `PausedByUser`; uncertain in-flight
   work is `NeedsRevalidation`, never an inferred pass.
+
+## Dokumentation / Documentation
+
+Aufgaben mit Pfad und Prüfmethode anlegen. Betroffene Dokumente und Sprachpartner aktualisieren, Beispiele testen und die Entscheidung am fertigen Diff prüfen. Create tasks with paths and verification methods. Update affected documents and language partners, test examples and verify the decision against the final diff.
+
+`specs/<feature>/documentation-impact.json` · `documentationImpact` · `Verified`

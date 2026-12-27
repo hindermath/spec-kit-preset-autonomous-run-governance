@@ -23,3 +23,9 @@ Record:
 
 Do not place provider credentials, transient model names, or implicit merge and
 bypass authority in the feature specification.
+
+## Dokumentation / Documentation
+
+Betroffene Zielgruppen und Leserwege erfassen. Widersprüche vor der Planung klären. Identify audiences and reader paths. Clarify contradictions before planning.
+
+`specs/<feature>/documentation-impact.json` · `documentationImpact` · `Verified`

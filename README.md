@@ -1,16 +1,18 @@
 # Autonomous Run Governance
 
+[Dokumentation vom Plan bis zum Abschluss prüfen / Review documentation from planning to completion](docs/documentation-impact.md)
+
 [Git-Dateiinventar / Git path inventory](docs/git-path-inventory.md)
 
 [Model-Routing-Ausfuehrung / Model-routing execution](docs/model-routing-execution.md)
 
 [Optionale Laufstatistik / Optional run statistics](templates/autonomous-run-evidence-template.md#optionale-laufstatistik--optional-run-statistics)
 
-<!-- current-package: 0.5.1 -->
+<!-- current-package: 0.6.0 -->
 
-Paketkennung: **v0.5.1**. [Vorbereitung und Veröffentlichungsgrenze](docs/release-0.5.1-validation.md). Die Release-Seite und der externe Archivnachweis belegen die Veröffentlichung, nicht dieser Vorbereitungsstand. Frühere Versionsnachweise unten bleiben historisch.
+Paketkennung: **v0.6.0**. [Vorbereitung und Veröffentlichungsgrenze](docs/release-0.6.0-validation.md). Die Release-Seite und der externe Archivnachweis belegen die Veröffentlichung, nicht dieser Vorbereitungsstand. Frühere Versionsnachweise unten bleiben historisch.
 
-<span lang="en">Package identity: v0.5.1. The release page and external archive evidence prove publication, not this preparation snapshot. Earlier version records below remain historical.</span>
+<span lang="en">Package identity: v0.6.0. The release page and external archive evidence prove publication, not this preparation snapshot. Earlier version records below remain historical.</span>
 
 [Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](docs/release-0.4.6-validation.md).
 
@@ -209,10 +211,10 @@ have succeeded.
 
 ### In fuenf Minuten starten
 
-1. Preset installieren:
+1. Nach Prüfung von Release und Archiv das Preset installieren.
 
    ```bash
-   specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.5.1.zip --priority 70
+   specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.6.0.zip --priority 70
    ```
 
 2. Installation pruefen:
@@ -282,10 +284,10 @@ bypass, secret, or provider-administration authority.
 
 ### Five-minute start
 
-1. Install the preset:
+1. Verify the release and archive before installing the preset.
 
    ```bash
-   specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.5.1.zip --priority 70
+   specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.6.0.zip --priority 70
    ```
 
 2. Verify the installation:
