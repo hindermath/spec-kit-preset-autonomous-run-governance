@@ -1,5 +1,33 @@
 # Autonomous Run Governance
 
+<!-- current-package: 0.6.0 -->
+
+[Anleitung auf Deutsch](docs/user-guide.md) · [English overview](README.EN.md) · [English guide](docs/user-guide.EN.md)
+
+Verfolge einen einzelnen Arbeitsablauf von der Planung bis zur Übergabe.
+
+<a id="preset-start"></a>
+
+## Einstieg / Getting started
+
+**v0.6.0** · Spec Kit `>=0.8.3` · Priorität / Priority **70**
+
+1. Öffne den Hauptordner deines Spec-Kit-Projekts mit `.specify`. Prüfe den Pfad mit `Get-Location` in PowerShell 7 oder `pwd` in Bash.
+2. Prüfe mit `specify preset list`, was bereits installiert ist. Wenn das Preset aufgelistet ist, vergleiche die Ausgabe von `specify preset info autonomous-run-governance` mit der [Paketbeschreibung](preset.yml).
+3. Fehlt das Preset, prüfe die Voraussetzungen und das freigegebene Archiv vor der [Installation](#preset-install). Ist es vorhanden, beginne mit dem [Beispiel](docs/user-guide.md#example).
+
+[Veröffentlichung](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases/tag/v0.6.0) · [Versionshinweise v0.6.0](docs/release-0.6.0-validation.md) · [Früherer Nachweis v0.4.6](docs/release-0.4.6-validation.md)
+
+**English**
+
+Follow one workflow from planning to handoff. Start in the project folder containing `.specify`. Check `specify preset list` before installing. [Follow the English instructions](README.EN.md) or [try the example](docs/user-guide.EN.md#example).
+
+## Technische Referenz / Technical reference
+
+Versionsangaben zu früheren Änderungen gelten für den jeweils genannten Stand. Das Paket und die installierte Version können voneinander abweichen.
+
+Earlier changes apply to the versions named there. Your installation may differ from this package.
+
 [Dokumentation vom Plan bis zum Abschluss prüfen / Review documentation from planning to completion](docs/documentation-impact.md)
 
 [Git-Dateiinventar / Git path inventory](docs/git-path-inventory.md)
@@ -8,36 +36,10 @@
 
 [Optionale Laufstatistik / Optional run statistics](templates/autonomous-run-evidence-template.md#optionale-laufstatistik--optional-run-statistics)
 
-<!-- current-package: 0.6.0 -->
-
-Paketkennung: **v0.6.0**. [Vorbereitung und Veröffentlichungsgrenze](docs/release-0.6.0-validation.md). Die Release-Seite und der externe Archivnachweis belegen die Veröffentlichung, nicht dieser Vorbereitungsstand. Frühere Versionsnachweise unten bleiben historisch.
-
-<span lang="en">Package identity: v0.6.0. The release page and external archive evidence prove publication, not this preparation snapshot. Earlier version records below remain historical.</span>
-
-[Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](docs/release-0.4.6-validation.md).
-
-Der unten verlinkte Basispaket-Nachweis bleibt historisch; dieses Paket nimmt die Quellenkorrekturen als neue Version auf.
-
-<span lang="en">The linked base-package evidence remains historical; this package includes the source corrections as a new version.</span>
-
-**Leserpfad / Reader path:** [Deutsch: Einstieg, Begriffe und Fehlerhilfe](docs/user-guide.md) · [English: start, terms and troubleshooting](docs/user-guide.EN.md).
-
-Historisches Basispaket **v0.4.6**. Der [Release-Stand](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases) wird getrennt geprüft; ein Commit auf main ist noch keine Veröffentlichung oder Installation.
-
-*Historical base package v0.4.6. The release page records actual publication separately; a main-branch commit is not publication or installation.*
-
-
-Patch **0.4.6** liefert die verbesserte zweisprachige Einstiegs- und
-Kompositionsdokumentation. Verhalten und Berechtigungsgrenzen bleiben erhalten.
-[Release-Nachweis / Release record](docs/release-0.4.6-validation.md).
-
-*Patch 0.4.6 packages the improved bilingual getting-started and composition
-guide. Behavior and authority boundaries remain unchanged.*
-
 Permission-bounded, evidence-first governance for one explicitly delegated
 autonomous Spec Kit run.
 
-Version `0.4.10` | Priority `70` | Spec Kit `>=0.8.3`
+Version `0.6.0` | Priority `70` | Spec Kit `>=0.8.3`
 
 Version 0.4.10 prueft Git-Dateiinventare NUL-sicher. Dadurch bleiben auch
 versionierte Pfade mit Zeilenumbruechen oder anderen ungewoehnlichen Zeichen
@@ -208,6 +210,8 @@ authority preflight. The Spec Kit phases, implementation, and validation
 follow. Current authority selects exactly one delivery mode. The run becomes
 `Completed` only after that mode's closeout conditions and final validation
 have succeeded.
+
+<a id="preset-install"></a>
 
 ### In fuenf Minuten starten
 
