@@ -24,6 +24,11 @@ Required for Validate and Run:
 Required for Run:
   -PhaseId ID
 
+DE: Nur für erlaubte, wiederholbare Vorprüfungen mit Exit 75:
+-PreflightRetries 0..3 und -RetryUntil UTC. Standard 0. Die Phase bleibt einmalig.
+EN: Only for authorized idempotent preflight with exit 75:
+-PreflightRetries 0..3 and -RetryUntil UTC. Default 0. The phase runs once.
+
 Documentation:
 EOF
     printf '  %s/docs/man/invoke-autonomous-model-phase.1\n' "$preset_root"
