@@ -1,13 +1,13 @@
 # Versionierung und Kompatibilitaet / Versioning and Compatibility
 
-<!-- current-package: 0.6.0 -->
+<!-- current-package: 0.7.0 -->
 
-Ab 0.6.0 benötigen neue Läufe den [Dokumentationsnachweis](documentation-impact.md)
+Ab 0.7.0 benötigen neue Läufe den [Dokumentationsnachweis](documentation-impact.md)
 und Zustand 1.2 mit unabhängigem Ausgangscommit. 1.0 und 1.1 bleiben ohne
 diesen Parameter für historische Prüfungen lesbar. Keine automatische Migration.
 Bei Wiederaufnahme zuerst die geltenden Regeln abgleichen.
 
-From 0.6.0 new runs require [documentation evidence](documentation-impact.md)
+From 0.7.0 new runs require [documentation evidence](documentation-impact.md)
 and state 1.2 with an independent starting commit. Without that argument,
 1.0 and 1.1 remain readable for historical inspection. No automatic migration.
 Reconcile applicable rules before resuming.
