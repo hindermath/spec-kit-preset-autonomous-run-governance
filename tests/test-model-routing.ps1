@@ -222,9 +222,21 @@ try {
     $copy.profiles['fixture-fast'].arguments = @('-NoProfile','-File',$fixtureRunner,'-InlinePath','{payloadPath}',
         '-PhaseId','{phaseId}','-AttemptId','{attemptId}','-Content','{command}')
     Write-RoutingJson $inlineConfig $copy
+    $retryProbe = Join-Path $temporaryRoot 'probe.ps1'
+    $probeMarker = Join-Path $temporaryRoot 'probe-first'
+    'param($Marker)
+    if (-not (Test-Path -LiteralPath $Marker)) {
+        [IO.File]::WriteAllText($Marker,"first")
+        exit 75
+    }
+    exit 0' | Set-Content -LiteralPath $retryProbe
+    $copy.profiles['fixture-fast'].preflight.arguments = @('-NoProfile','-File',$retryProbe,$probeMarker)
+    Write-RoutingJson $inlineConfig $copy
+    $until = [DateTimeOffset]::UtcNow.AddMinutes(2).ToString('o')
     $externalRun = @(& pwsh -NoProfile -File $runner -Action Run -State $inlineState -RunnerConfig $inlineConfig `
-        -RoutingRoot $allPresetRoot -PhaseId 'read-intake' -OutputDirectory $external 2>&1)
+        -RoutingRoot $allPresetRoot -PhaseId 'read-intake' -OutputDirectory $external -PreflightRetries 1 -RetryUntil $until 2>&1)
     Assert-RoutingTest ($LASTEXITCODE -eq 0) "External read-only phase failed: $($externalRun -join ' ')"
+    Assert-RoutingTest (($externalRun -join ' ' | ConvertFrom-Json).preflightRetries -eq 1) 'Expected exactly one transient retry'
     $observed = (Get-Content $inlineState -Raw | ConvertFrom-Json).routing.phases[0]
     $localResult = Join-Path $repository $observed.resultPath
     $original = Join-Path $external (Split-Path -Leaf $observed.resultPath)

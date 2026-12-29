@@ -45,6 +45,11 @@
 .PARAMETER OutputDirectory
     Lokaler, nicht versionierter Ergebnis- und Logbereich.
 
+.PARAMETER PreflightRetries
+    Nur für freigegebene, wiederholbare Vorprüfungen mit temporärem Exit 75 (0–3).
+    Authorized idempotent preflight only, temporary exit 75 (0–3).
+.PARAMETER RetryUntil
+    UTC-Frist für erneute Starts / UTC deadline for retry dispatch.
 .PARAMETER OutputFormat
     Json oder barrierearmer Text.
 
@@ -72,6 +77,8 @@ param(
     [string] $OutputDirectory = '',
     [ValidateSet('Json', 'Text')]
     [string] $OutputFormat = 'Json',
+    [ValidateRange(0,3)][int] $PreflightRetries = 0,
+    [DateTimeOffset] $RetryUntil = [DateTimeOffset]::MinValue,
     [string] $BaseCommit = ''
 )
 
@@ -489,6 +496,31 @@ function Set-AMRBlockedState {
     $StateData.updatedAt = $timestamp
 }
 
+function Get-AMRNextPhase {
+    param($Phases)
+    $done = @($Phases | Where-Object status -eq 'Completed' | ForEach-Object { $_.phaseId })
+    foreach ($candidate in $Phases) {
+        if ($candidate.status -notin @('Pending','NeedsRevalidation')) { continue }
+        if ($candidate.ContainsKey('dependsOn') -and
+            @($candidate.dependsOn | Where-Object { $_ -notin $done }).Count) { continue }
+        return $candidate
+    }
+}
+
+function Get-AMRProgress {
+    param($Run)
+    if ($Run.status -in @('PausedByUser','Completed','Blocked','Failed')) { return $Run.status }
+    if ($Run.status -in @('StopRequested','Interrupted')) { return $Run.status }
+    if ($Run['authorityRevalidationRequired']) { return 'AwaitingApproval' }
+    $states = @($Run.routing.phases | ForEach-Object { $_.status })
+    if ($states -contains 'Running') { return 'Running' }
+    if ($states -contains 'Failed') { return 'Failed' }
+    if ($states -contains 'Blocked') { return 'Blocked' }
+    if ($Run['stage'] -eq 'Review') { return 'AwaitingReview' }
+    if ($Run['stage'] -eq 'Validate') { return 'AwaitingEvidence' }
+    return 'Pending'
+}
+
 function Write-AMRStatus {
     param(
         [Parameter(Mandatory)][hashtable] $StateData,
@@ -500,6 +532,7 @@ function Write-AMRStatus {
         [ordered]@{
             runId = [string] $StateData.runId
             status = [string] $StateData.status
+            progress = Get-AMRProgress $StateData
             policy = [string] $routing.policy
             fallbackPolicy = [string] $routing.fallbackPolicy
             phases = @($routing.phases)
@@ -507,7 +540,7 @@ function Write-AMRStatus {
         return
     }
     Write-Output "Autonomous model routing: $($StateData.runId)"
-    Write-Output "Status: $($StateData.status)"
+    Write-Output "Status: $($StateData.status), progress: $(Get-AMRProgress $StateData)"
     Write-Output "Policy: $($routing.policy), fallback: $($routing.fallbackPolicy)"
     foreach ($phase in @($routing.phases)) {
         Write-Output "- $($phase.phaseId): $($phase.command), role=$($phase.routingRole), profile=$($phase.runnerProfile), status=$($phase.status)"
@@ -690,9 +723,26 @@ $logStream = [IO.FileStream]::new($logFile, [IO.FileMode]::CreateNew,
     [IO.FileAccess]::Write, [IO.FileShare]::None)
 
 try {
+    $retryCount = 0
+    $initialHash = (Get-FileHash -LiteralPath $statePath).Hash
     $preflight = Invoke-AMRCommand $runnerProfileData.preflight $values $Worktree
+    while ($preflight.exitCode -eq 75 -and $retryCount -lt $PreflightRetries) {
+        $delay = 1 -shl $retryCount
+        if ([DateTimeOffset]::UtcNow.AddSeconds($delay) -ge $RetryUntil) { break }
+        Write-Verbose "Retrying preflight after transient exit 75 in $delay seconds."
+        Start-Sleep -Seconds $delay
+        if ([DateTimeOffset]::UtcNow -ge $RetryUntil) { break }
+        if ((Get-FileHash -LiteralPath $statePath).Hash -cne $initialHash) {
+            throw 'State changed during retry. Revalidate before resume.'
+        }
+        $retryCount++
+        $preflight = Invoke-AMRCommand $runnerProfileData.preflight $values $Worktree
+    }
+    if ($PreflightRetries -gt 0 -and (Get-FileHash -LiteralPath $statePath).Hash -cne $initialHash) {
+        throw 'State changed during retry. Revalidate before resume.'
+    }
     if ([int] $preflight.exitCode -ne 0) {
-        $reason = "Model preflight failed for profile '$profileName' with exit code $($preflight.exitCode)."
+        $reason = "Model preflight failed after $retryCount retries for profile '$profileName' with exit code $($preflight.exitCode)."
         Set-AMRBlockedState $stateData $phase $reason 'ModelRoutingPreflight'
         $phase.runnerProfile = $profileName
         $phase.agentFamily = [string] $runnerProfileData.agentFamily
@@ -797,8 +847,12 @@ try {
     $phase.payloadRawSha256 = $payloadRaw
     $phase.resultSha256 = $resultHash
     $phase.updatedAt = $timestamp
-    $nextPhase = @($stateData.routing.phases | Where-Object { [string] $_.status -in @('Pending', 'NeedsRevalidation') }) | Select-Object -First 1
-    $stateData.nextExactAction = if ($null -eq $nextPhase) { 'Continue autonomous validation and closeout.' } else { "Run routing phase '$($nextPhase.phaseId)'." }
+    $nextPhase = Get-AMRNextPhase $stateData.routing.phases
+    $stateData.nextExactAction = if ($null -ne $nextPhase) {
+        "Run routing phase '$($nextPhase.phaseId)'."
+    } elseif (@($stateData.routing.phases | Where-Object status -ne 'Completed').Count) {
+        'Revalidate outstanding dependencies before continuing.'
+    } else { 'Continue autonomous validation and closeout.' }
     $stateData.lastOperation = [ordered]@{
         kind = "ModelRoutingPhase:$PhaseId"
         state = 'Completed'
@@ -810,6 +864,7 @@ try {
     [ordered]@{
         status = 'COMPLETED'
         phaseId = $PhaseId
+        preflightRetries = $retryCount
         command = [string] $phase.command
         routingRole = [string] $phase.routingRole
         runnerProfile = $profileName
@@ -820,6 +875,7 @@ try {
         resultSha256 = $resultHash
     } | ConvertTo-Json
 } catch {
+    if ($_.Exception.Message -like 'State changed during retry.*') { throw }
     if ([string] $phase.status -ne 'Blocked') {
         Set-AMRBlockedState $stateData $phase $_.Exception.Message "ModelRoutingPhase:$PhaseId"
         Write-AMRJsonAtomic $statePath $stateData

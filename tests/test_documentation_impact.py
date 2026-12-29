@@ -136,6 +136,52 @@ class DocumentationImpact(unittest.TestCase):
             "documentation-diff", "--state", self.state, "--base-commit", self.base], cwd=self.repo)
         return json.loads(result)
 
+    def test_source_reference_is_not_a_second_owner(self):
+        for name in ("guide.typ", "guide.pdf"):
+            (self.repo / name).write_bytes(b"content")
+        self.review.update(self.snapshot())
+        original = self.review["entries"][0]
+        original.update(decision="UpdateRequired", documents=["guide.typ"],
+                        affectedDocuments=["guide.typ"], reviewedDocuments=["guide.typ"])
+        generated = dict(original, changeId="CHG002", decision="GeneratedUpdate",
+                         documents=["guide.pdf"], affectedDocuments=["guide.pdf"],
+                         reviewedDocuments=["guide.typ", "guide.pdf"],
+                         generatedSource=dict(path="guide.typ", renderer="test",
+                                              outputs={"guide.pdf": digest(b"content")}))
+        for entry in (original, generated):
+            entry["changedPaths"] = self.review["changedPaths"]
+        self.review["entries"].append(generated)
+        self.bind()
+        self.validate(True)
+        self.review["entries"].append(dict(original, changeId="CHG003"))
+        self.bind()
+        self.validate(False)
+        self.review["entries"] = [generated]
+        self.bind()
+        self.validate(False)
+        generated["generatedSource"]["path"] = "guide.pdf"
+        self.bind()
+        self.validate(False)
+
+    def test_relative_targets_and_ignored_documents(self):
+        doc = self.repo / "README.md"
+        doc.write_bytes(b"[see][x]\n[x]: <folder/a%20(b).txt>\n[folder](folder/)")
+        entry = self.review["entries"][0]
+        entry.update(decision="UpdateRequired", documents=["README.md"],
+                     affectedDocuments=["README.md"])
+        self.review.update(self.snapshot())
+        self.bind()
+        self.validate(False)
+        (self.repo / "folder").mkdir()
+        (self.repo / "folder/a (b).txt").write_bytes(b"ok")
+        self.review.update(self.snapshot())
+        self.bind()
+        self.validate(True)
+        (self.repo / ".git/info/exclude").write_text("folder/\n")
+        self.review.update(self.snapshot())
+        self.bind()
+        self.validate(False)
+
     def test_inventory(self):
         report = self.snapshot()
         self.assertEqual(report["changedPaths"], ["src.txt"])

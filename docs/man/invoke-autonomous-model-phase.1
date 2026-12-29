@@ -22,6 +22,11 @@ Feature-Anforderungen.
 .PP
 EN: Model changes occur only between phase processes. Concrete model names stay
 in local runner configuration and outside reproducible feature requirements.
+DE: Nur für erlaubte, wiederholbare Vorprüfungen mit Exit 75:
+-PreflightRetries 0..3 und -RetryUntil UTC. Standard 0. Die Phase bleibt einmalig.
+EN: Only for authorized idempotent preflight with exit 75:
+-PreflightRetries 0..3 and -RetryUntil UTC. Default 0. The phase runs once.
+
 .SH OPTIONS
 .TP
 .B -Action

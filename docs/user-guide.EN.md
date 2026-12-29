@@ -1,8 +1,8 @@
 # User guide: autonomous-run-governance
 
-<!-- current-package: 0.6.0 -->
+<!-- current-package: 0.7.0 -->
 
-Package identity: **v0.6.0**. [Preparation and publication boundary](release-0.6.0-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
+Package identity: **v0.7.0**. [Preparation and publication boundary](release-0.7.0-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
 
 [Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](release-0.4.6-validation.md).
 
