@@ -34,6 +34,25 @@ Report:
 Treat missing or contradictory state as a finding, not permission to recreate a
 feature. A status pass grants no implementation or remote authority.
 
+## Fortschritt / Progress
+
+DE: Lies den Status ohne Start, Schreibzugriff oder Bestätigung. Ergänze den gespeicherten
+Zustand um die belegte Aktivität im Bericht. `Pending` wartet auf Abhängigkeiten, `Running`
+arbeitet, `AwaitingEvidence` erwartet Nachweise, `AwaitingReview` eine unabhängige Prüfung
+und `AwaitingApproval` eine konkrete Entscheidung. `Retrying` verlangt eine laufende
+befristete Wiederholung. Trenne `PausedByUser`, `Blocked` und `Failed`. Bei technisch
+`Completed` bleibt die persönliche Abnahme gegebenenfalls `AwaitingAcceptance`. Benenne
+Beleg, letzte Aktion, Ursache und nächsten zulässigen Schritt. Der abgeleitete Wert erteilt
+keine Rechte.
+
+EN: Read status without launching, writing or approving. Report evidenced activity alongside
+stored state. `Pending` waits for prerequisites, `Running` executes, `AwaitingEvidence`
+needs evidence, `AwaitingReview` needs independent review and `AwaitingApproval` needs a
+specific decision. Use `Retrying` only during a bounded retry. Distinguish `PausedByUser`,
+`Blocked` and `Failed`. Technical `Completed` can still mean `AwaitingAcceptance` for
+personal acceptance. Give evidence, last action, cause and next permitted step. Derived
+progress grants no authority.
+
 ## Nutzungshilfe / Reader help
 
 DE: Genau einen ausdrücklich beauftragten Feature-Lauf kontrolliert durch seine Phasen führen. Diese Command-Erklärung ändert keine Berechtigungen oder Voraussetzungen.

@@ -62,6 +62,74 @@ Finish with reconstructed state, drift disposition, current authority, resumed
 action, and any gate that was deliberately rerun. Never start the next feature
 implicitly.
 
+## Auftrag und Fortsetzung / Authority and continuation
+
+DE: Binde vor Start und Wiederaufnahme Projekt, Schreibpfade, erlaubte Korrekturen und
+lokale Commits, Prüfverfahren, Empfänger, Datenarten, Modelle, Kosten-, Zeit- und
+Versuchslimit sowie Stoppgrenze an den Auftrag. Prüfe Modellzugriff, Werkzeuge,
+Ausgabeverzeichnis und Berechtigungen im tatsächlichen Ausführungskontext. Fehlende
+Befugnisse nur für den betroffenen Schritt anfordern. Bei Stopp keine neue Arbeit beginnen.
+
+Nach jedem Ergebnis zuerst Basis, Eingaben, Abhängigkeiten, Ablaufzeiten und Ergebnis-Hashes
+erneut prüfen. Gültige Ergebnisse wiederverwenden. Bei bestandenem Gate den nächsten
+zulässigen Schritt im laufenden Auftrag sofort selbst aufrufen. Vor einem neuen Feature
+dessen eigene Freigabe und Übergabe prüfen. Bei ausstehender Prüfung den bestehenden Auftrag
+bis zur vereinbarten Frist beobachten, keine zweite Ausführung starten.
+
+Trenne Produkt, Umgebung, Steuerung und Berechtigung als Ursachen. Nur vorübergehende,
+nachweislich wiederholbare Fehler innerhalb beider Limits mit wachsendem Abstand erneut
+versuchen. Ohne Budget kein Versuch. Vorher Nebenwirkungen ausschließen. Bei unbekanntem
+Ergebnis abgleichen, bei Änderung nur betroffene Abhängigkeiten neu prüfen. Pro Versuch
+Ursache, Dauer, Wartezeit und Ergebnis sichern. Bei ausgeschöpftem Budget mit konkreter
+nächster Aktion anhalten.
+
+EN: Before start and resume bind the project, write paths, permitted repairs and local
+commits, checks, recipients, data classes, models, cost, deadline, retry budget and stop
+boundary to the order. Verify model access, tools, output directory and permissions in the
+execution context. Request missing authority only for the affected step. Start no work after
+a stop.
+
+After each result recheck base, inputs, dependencies, expiry and result hashes. Reuse valid
+results. On a passing gate invoke the next eligible step immediately within the active
+order. Check separate feature authority and handoff before a new feature. Monitor an
+outstanding review until the agreed deadline without launching a duplicate.
+
+Classify product, environment, controller and authority causes separately. Retry only
+transient, demonstrably repeatable operations with increasing delays within both limits. No
+budget means no retries. Exclude side effects first. Reconcile unknown outcomes and recheck
+affected dependencies on change. Save cause, duration, waiting time and result per attempt.
+On exhaustion stop with a precise next action.
+
+## Dokumente vor der Übergabe / Documents before handoff
+
+DE: Vergleiche bei Planung und Abschluss alle Leserwege mit dem Gesamtdiff seit dem
+gebundenen Start. Je betroffenem Pfad genau ein Eigentümer in `affectedDocuments`. Ein
+Eintrag in `reviewedDocuments` ist nur eine Prüfung. Geänderte Quelle separat als
+`UpdateRequired` führen. Für `GeneratedUpdate` nur Ausgaben angeben, die Quelle in
+`generatedSource.path` referenzieren. Nach dem Rendern Ausgabe neu lesen, Hash und relative
+Ziele prüfen. Fehlende, ignorierte oder doppelt zugeordnete Pflichtdateien sperren die
+Übergabe.
+
+Prüfe Beispiele vom dokumentierten Startordner aus mit den ausgelieferten Dateien.
+Vergleiche Ergebnis, Fehler, Korrektur und Ende. Protokolliere die beobachteten Werte. Nutze
+vor jeder Übergabe dieselbe vertrauenswürdige 1.2-Prüfung wie beim Abschluss. Bei Korrektur
+nur betroffene Prüfungen und Abhängigkeiten in einer neuen, separat autorisierten Kopie
+unabhängig wiederholen. Originalstatus und Quittungen erhalten. Neue ID mit Vorgänger-ID,
+Hash, Basis, Umfang und Anlass verknüpfen.
+
+EN: At planning and closeout check reader paths against the cumulative diff from the bound
+base. Assign one owner per affected path in `affectedDocuments`. Listing a file in
+`reviewedDocuments` only records inspection. Give each edited source its own
+`UpdateRequired` decision. List only outputs under `GeneratedUpdate` and reference the
+source in `generatedSource.path`. Reopen rendered files, verify hashes and relative targets.
+Missing, ignored or multiply assigned required files block handoff.
+
+Exercise examples from the documented starting directory against shipped files. Record
+observed success, error, correction and exit. Before each handoff use the same trusted 1.2
+check as at closeout. For corrections independently repeat affected checks and their
+dependants in a fresh, separately authorized copy. Preserve the original status and
+receipts. Link the new ID to the former ID, digest, base, scope and reason.
+
 ## Nutzungshilfe / Reader help
 
 DE: Genau einen ausdrücklich beauftragten Feature-Lauf kontrolliert durch seine Phasen führen. Diese Command-Erklärung ändert keine Berechtigungen oder Voraussetzungen.

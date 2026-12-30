@@ -483,7 +483,7 @@ def documentation_diff(repo: Path, base: str, excluded: set[str]) -> dict:
     return result
 
 
-def check_documentation(state_path, base, inventory=False):
+def check_documentation(state_path, base, inventory=False, links=False, historical=False):
     """The operator supplies the original commit independently of mutable run state."""
     import documentation_impact as impact
 
@@ -507,16 +507,26 @@ def check_documentation(state_path, base, inventory=False):
     record_path = f"{feature}/documentation-impact.json"
     excluded = {record_path, f"{feature}/{state_path.name}"}
 
+    visible = set(git_nul_fields(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard"))
+
+    references = set()
+
     def read(name):
+        references.add(name)
+        if name not in visible:
+            raise ValueError("ignored or missing documentation: " + name)
         if name in excluded:
             raise ValueError("the review cannot cite itself or its checkpoint")
         return file_bytes(documentation_file(repo, name))
 
+    read.directory = lambda folder: any(key.startswith(folder + "/") for key in visible)
     if inventory:
         paths = documentation_diff(repo, base, excluded)
         return json.dumps({"changedPaths": sorted(paths), "changeSetSha256": impact.digest(paths)})
     stage = state.get("stage")
     status = binding.get("status")
+    if links and status != "Verified":
+        fail("AEI109", "verified documentation required to export references")
     if status == "Verified":
         raw = file_bytes(documentation_file(repo, record_path))
         if hashlib.sha256(raw).hexdigest() != binding.get("sha256"):
@@ -524,7 +534,34 @@ def check_documentation(state_path, base, inventory=False):
         record = impact.load(raw)
         if not isinstance(record, dict) or record.get("feature") != state_path.parent.name:
             fail("AEI109", "documentation review belongs to another feature")
-        impact.validate(record, documentation_diff(repo, base, excluded), read)
+        if historical:
+            # Only the last cumulative diff can be replayed. A historical export
+            # derives paths from the pinned record, never a new approval.
+            for entry in record["entries"]:
+                for key in ("canonicalSource", "evidence"):
+                    read(impact.path(entry[key]))
+                if entry["decision"] == "GeneratedUpdate":
+                    read(impact.path(entry["generatedSource"]["path"]))
+                if entry["decision"] == "FollowUp":
+                    import datetime
+                    if datetime.date.fromisoformat(entry["dueDate"]) < datetime.datetime.now(datetime.timezone.utc).date():
+                        fail("AEI109", "expired follow-up")
+                    if entry["criticality"] != "Normal":
+                        read(impact.path(entry["acceptedRiskEvidence"]))
+                for example in entry.get("exampleChecks", []):
+                    folder = example["workingDirectory"]
+                    read(impact.path(("" if folder == "." else folder + "/") + example["file"]))
+                for name in entry["reviewedDocuments"]:
+                    if name not in visible and name in entry["affectedDocuments"]:
+                        continue
+                    data = read(impact.path(name))
+                    if name.lower().endswith((".md", ".markdown")):
+                        impact.markdown(name, data, read)
+        else:
+            impact.validate(record, documentation_diff(repo, base, excluded), read)
+        reviewed = {p for e in record["entries"] for p in e["reviewedDocuments"]}
+        if not set(binding.get("reviewedDocuments", [])) <= reviewed:
+            fail("AEI109", "planned review paths dropped from final decision")
     elif (state.get("status") == "Completed" or stage in ("Publish", "Review", "MergeAndSync", "Retrospective")
           or state.get("closeout", {}).get("finalValidation") == "Completed" or binding.get("sha256") != "N/A"):
         fail("AEI109", "current Verified documentation review required before closeout")
@@ -537,7 +574,7 @@ def check_documentation(state_path, base, inventory=False):
             read(name)
     elif status != "Pending" or stage not in ("Preflight", "Specify", "Clarify", "Checklists", "Plan"):
         fail("AEI109", "documentation review must be Planned before plan review")
-    return ""
+    return json.dumps(sorted(references)) if links else ""
 
 
 def recheck(state_path, base=""):
@@ -1016,10 +1053,12 @@ def parser() -> argparse.ArgumentParser:
     phase.add_argument("--task-inventory-sha", default="")
     phase.add_argument("--publish-result", default="")
     phase.add_argument("--inline-payload", action="store_true")
-    for name in ("recheck", "documentation-diff"):
+    for name in ("recheck", "documentation-diff", "documentation-links"):
         sub = commands.add_parser(name)
         sub.add_argument("--state", required=True)
-        sub.add_argument("--base-commit", default="", required=name == "documentation-diff")
+        sub.add_argument("--base-commit", default="", required=name != "recheck")
+        if name == "documentation-links":
+            sub.add_argument("--historical", action="store_true")
     handoff = commands.add_parser("handoff")
     for field in ("run-id", "scope", "feature-path", "report", "product", "decision"):
         handoff.add_argument("--" + field, required=True)
@@ -1049,6 +1088,8 @@ def main() -> int:
             output = host_payload(args) if args.inline_payload and not args.publish_result else phase_command(args)
         elif args.command == "recheck":
             output = recheck(Path(args.state), args.base_commit)
+        elif args.command == "documentation-links":
+            output = check_documentation(selected_file(args.state), args.base_commit, links=True, historical=args.historical)
         elif args.command == "documentation-diff":
             output = check_documentation(selected_file(args.state), args.base_commit, inventory=True)
         elif args.command == "handoff":

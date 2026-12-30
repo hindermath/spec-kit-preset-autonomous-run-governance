@@ -13,7 +13,7 @@ Vor dem ersten Lauf muessen folgende Bedingungen erfuellt sein:
 1. Das Ziel ist ein Git-Repository mit akzeptierten Spec-Kit-Artefakten oder
    einer eindeutig beschriebenen neuen Feature-Anforderung.
 2. Spec Kit `>=0.8.3` ist installiert.
-3. `autonomous-run-governance >=0.6.0` ist aktiv.
+3. `autonomous-run-governance >=0.7.0` ist aktiv.
 4. Constitution und Agent-Guidance sind lesbar.
 5. Der Arbeitsbaum ist bekannt; fremde Aenderungen sind abgegrenzt.
 6. Delivery-Modus und erlaubte Remote-Aktionen sind ausdruecklich genannt.
@@ -23,7 +23,7 @@ Vor dem ersten Lauf muessen folgende Bedingungen erfuellt sein:
 Erst nach Prüfung von Release und Archiv installieren.
 
 ```bash
-specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.6.0.zip --priority 70
+specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.0.zip --priority 70
 ```
 
 Lokaler Entwicklungsstand:
@@ -41,7 +41,7 @@ specify preset resolve autonomous-run-state-template
 specify preset resolve autonomous-run-readiness-checklist-template
 ```
 
-Erwartet werden Version `0.6.0`, Prioritaet `70` und genau ein Beitrag je
+Erwartet werden Version `0.7.0`, Prioritaet `70` und genau ein Beitrag je
 autonomem Befehl.
 
 ### Readiness vor dem Start
@@ -101,7 +101,7 @@ Before the first run:
 1. The target is a Git repository with accepted Spec Kit artifacts or a
    clearly described new feature request.
 2. Spec Kit `>=0.8.3` is installed.
-3. `autonomous-run-governance >=0.6.0` is active.
+3. `autonomous-run-governance >=0.7.0` is active.
 4. The constitution and agent guidance are readable.
 5. Worktree ownership and unrelated changes are known.
 6. Delivery mode and permitted remote actions are explicit.
@@ -111,7 +111,7 @@ Before the first run:
 Install only after verifying release and archive.
 
 ```bash
-specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.6.0.zip --priority 70
+specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.0.zip --priority 70
 ```
 
 Development checkout:
@@ -129,7 +129,7 @@ specify preset resolve autonomous-run-state-template
 specify preset resolve autonomous-run-readiness-checklist-template
 ```
 
-Expect version `0.6.0`, priority `70`, and one contribution for each autonomous
+Expect version `0.7.0`, priority `70`, and one contribution for each autonomous
 command.
 
 ### Readiness questions

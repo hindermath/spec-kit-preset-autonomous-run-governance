@@ -50,6 +50,7 @@ def snapshot(base, head, evidence=RECORD):
     def read(name):
         return blob(new, name)
 
+    read.directory = lambda folder: any(key.startswith(folder + '/') for key in new)
     delta = {p: (blob(old, p) if p in old else None, read(p) if p in new else None)
              for p in changed if p != evidence}
     return delta, read, evidence in changed, (impact.load(blob(old, POLICY)) if POLICY in old else {})
