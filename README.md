@@ -1,6 +1,6 @@
 # Autonomous Run Governance
 
-<!-- current-package: 0.7.0 -->
+<!-- current-package: 0.7.1 -->
 
 [Anleitung auf Deutsch](docs/user-guide.md) · [English overview](README.EN.md) · [English guide](docs/user-guide.EN.md)
 
@@ -10,13 +10,17 @@ Verfolge einen einzelnen Arbeitsablauf von der Planung bis zur Übergabe.
 
 ## Einstieg / Getting started
 
-**v0.7.0** · Spec Kit `>=0.8.3` · Priorität / Priority **70**
+**v0.7.1** · Spec Kit `>=0.8.3` · Priorität / Priority **70**
 
 1. Öffne den Hauptordner deines Spec-Kit-Projekts mit `.specify`. Prüfe den Pfad mit `Get-Location` in PowerShell 7 oder `pwd` in Bash.
 2. Prüfe mit `specify preset list`, was bereits installiert ist. Wenn das Preset aufgelistet ist, vergleiche die Ausgabe von `specify preset info autonomous-run-governance` mit der [Paketbeschreibung](preset.yml).
 3. Fehlt das Preset, prüfe die Voraussetzungen und das freigegebene Archiv vor der [Installation](#preset-install). Ist es vorhanden, beginne mit dem [Beispiel](docs/user-guide.md#example).
 
-[Veröffentlichung](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases/tag/v0.7.0) · [Versionshinweise v0.7.0](docs/release-0.7.0-validation.md) · [Früherer Nachweis v0.4.6](docs/release-0.4.6-validation.md)
+[Veröffentlichung](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases) · [Versionshinweise v0.7.1](docs/release-0.7.1-validation.md) · [Früherer Nachweis v0.4.6](docs/release-0.4.6-validation.md)
+
+Installiere v0.7.1 erst, wenn die Version und ihr geprüftes Archiv auf der Release-Seite verfügbar sind.
+
+Install v0.7.1 only once the release page lists this version and its verified archive.
 
 **English**
 
@@ -39,7 +43,7 @@ Earlier changes apply to the versions named there. Your installation may differ 
 Permission-bounded, evidence-first governance for one explicitly delegated
 autonomous Spec Kit run.
 
-Version `0.7.0` | Priority `70` | Spec Kit `>=0.8.3`
+Version `0.7.1` | Priority `70` | Spec Kit `>=0.8.3`
 
 Version 0.4.10 prueft Git-Dateiinventare NUL-sicher. Dadurch bleiben auch
 versionierte Pfade mit Zeilenumbruechen oder anderen ungewoehnlichen Zeichen
@@ -218,7 +222,7 @@ have succeeded.
 1. Nach Prüfung von Release und Archiv das Preset installieren.
 
    ```bash
-   specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.0.zip --priority 70
+   specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.1.zip --priority 70
    ```
 
 2. Installation pruefen:
@@ -291,7 +295,7 @@ bypass, secret, or provider-administration authority.
 1. Verify the release and archive before installing the preset.
 
    ```bash
-   specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.0.zip --priority 70
+   specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.1.zip --priority 70
    ```
 
 2. Verify the installation:

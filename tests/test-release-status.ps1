@@ -104,6 +104,7 @@ $fixture = Get-Content (Join-Path $PSScriptRoot 'fixtures/documentation-package.
 $version = $fixture.publicationEvidenceVersion
 $expectedMetadataCorrection = $id -ceq 'autonomous-run-governance' -and [version]$packageVersion -ge [version]'0.4.8'
 if ($packageVersion -ceq '0.4.11') { $expectedMetadataCorrection = $true }
+if ($packageVersion -ceq '0.7.1') { $expectedMetadataCorrection = $false }
 if ($packageVersion -ceq '0.4.12') { $expectedMetadataCorrection = $false }
 Assert-ReleaseStatus ($fixture.version -ceq $packageVersion -and [version]$version -lt [version]$packageVersion) 'explicit earlier publication record, not current-package publication'
 $preparation = Get-Content (Join-Path $root "docs/release-$packageVersion-preparation.json") -Raw | ConvertFrom-Json

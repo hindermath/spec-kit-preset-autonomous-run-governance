@@ -1,13 +1,13 @@
 {
   "id": "autonomous-run-governance",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "priority": 70,
   "readers": [
     "docs/user-guide.md",
     "docs/user-guide.EN.md",
     "docs/documentation-closeout.md"
   ],
-  "sourceBaseCommit": "a560439b7121ae0c372561fc40c8c78336122e0b",
+  "sourceBaseCommit": "cda2afd6162663b57c7685168d19d85a326c1e61",
   "preserveHistoricalEvidence": true,
   "publicationEvidenceVersion": "0.4.6"
 }
