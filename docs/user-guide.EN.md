@@ -1,53 +1,58 @@
-# User guide: autonomous-run-governance
+# Autonomous Run Governance – User guide
 
 <!-- current-package: 0.7.0 -->
 
-Package identity: **v0.7.0**. [Preparation and publication boundary](release-0.7.0-validation.md). The release page, not this preparation snapshot, proves publication and the external archive hash. Earlier version records below remain historical.
+[Deutsch](user-guide.md) · [English overview](../README.EN.md) · [Technical reference](../README.md)
 
-[Release-Abschluss und Verbesserungsprofil / Publication closeout and improvement profile](release-0.4.6-validation.md).
+**v0.7.0** · [Release](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases/tag/v0.7.0) · [Version notes v0.7.0](release-0.7.0-validation.md) · [Earlier record v0.4.6](release-0.4.6-validation.md)
 
-The linked base-package evidence remains historical; this package includes the source corrections as a new version.
-
-[Deutsch](user-guide.md) · [Preset reference](../README.md)
-
-Historical base package **v0.4.6**. Verify the actually published version on the [release page](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases). This guide grants no merge, release or project authority.
-
-Contents: [Start](#start) · [Example](#example) · [Terms](#terms) · [Routing](#routing) · [Troubleshooting](#help) · [References](#references)
+[Start](#start) · [Example](#example) · [Terms](#terms) · [Roles](#routing) · [Troubleshooting](#help) · [Sources](#references)
 
 <a id="start"></a>
 
-## Start and audience
+## First steps
 
-Guide one explicitly authorized feature run through controlled phases.
+Follow one workflow from planning to handoff.
 
-For apprentices in all four IHK IT occupations: IT specialists (application development, systems integration, data/process analysis, digital networking), IT systems electronics technicians, digitalisation management specialists and IT systems management specialists. Also for developers without specialist governance knowledge. You do not need to edit hashes or invent model IDs to ask for the next step. Ask the maintainer to check technical bindings.
+For first-year apprentices and above in all four IHK IT occupations. No Spec Kit experience is needed. A preset adds templates or rules to your project.
 
-Use an already initialized Spec Kit target repository. Read the prerequisites and installation instructions in the preset reference first; replace example paths. A template is a starter, not completed evidence. Installation adds instructions and files; it does not start a feature or grant approval.
+For IT specialists (application development, systems integration, data and process analysis, digital networking), IT systems electronics technicians, IT systems management trainees and digitalisation management trainees.
 
-Input: Name the accepted intake, delivery mode, local profiles and outstanding human checks.
+Open the root of your initialized Spec Kit project, the folder containing `.specify`. Check the path with `Get-Location` in PowerShell 7 or `pwd` in Bash.
 
-<a id="example"></a>
-
-## One complete example
-
-1. Describe the bounded task and existing files. Do not silently widen scope.
-2. Use the following example in the agent chat. It is a prompt, not a shell command:
-
-~~~text
-$speckit-autonomous-status — inspect the existing run and explain the next authorized action only. Do not start, resume or merge.
-~~~
-
-3. Run state, phase, blockers and next action remain traceable. A stored delivery mode is historical evidence, not current authority.
-4. Check the result and recorded next action. Changes, repair, feature execution and delivery each need their applicable authority. A passing technical check is not human acceptance.
-
-Read-only installation check in the initialized target repository:
+Check the installation with these two terminal commands first. If the preset is missing, see [installation](../README.EN.md).
 
 ~~~text
 specify preset info autonomous-run-governance
 specify preset resolve autonomous-runbook-template
 ~~~
 
-Resolve reports the selected template source; it does not fill in or execute that template.
+Expect `info` to show `autonomous-run-governance` at v0.7.0. `resolve` shows which source provides the template. Check that source before use. If it differs, check the project profile first.
+
+<a id="example"></a>
+
+## Worked example
+
+Import tests are complete, but the guide omits the error case. Check the next permitted step. Once approved, add the example and compare it with the actual output.
+
+Name the accepted intake, delivery mode, local profiles and outstanding human checks.
+
+Example for your AI assistant chat. Replace sample paths and use only approved data.
+
+~~~text
+$speckit-autonomous-status — inspect the existing run and explain the next authorized action only. Do not start, resume or merge.
+~~~
+
+**Check the result**
+
+Run state, phase, blockers and next action remain traceable. A stored delivery mode is historical evidence, not current authority.
+
+Discuss open questions. Get the required approval before making changes or delivering work.
+
+New runs use state 1.2. For each feature identify affected instructions during planning.
+[Review them again against the final changes](documentation-impact.md), including
+local work without a commit. Missing or stale evidence blocks completion.
+The earlier 0.4.6 and Parallel 0.2.8 combination is historical.
 
 <a id="terms"></a>
 
@@ -57,13 +62,15 @@ Resolve reports the selected template source; it does not fill in or execute tha
 - **Exact Head:** The exact reviewed commit, not a later changed branch tip.
 - **Handoff:** Bound handoff between phases, not an arbitrary switch inside a running process.
 
-Where the existing contract uses these values: Applicable means relevant, not passed; N/A needs a reason; Open needs the recorded next action and responsible person. This explanation adds no fields to existing schemas. Keep genuine historical evidence; never edit a hash or approval just to make a check pass.
+A checksum (hash) helps you detect changes to a file. Keep the original evidence. Where used, `Applicable` means relevant, `N/A` needs a reason and `Open` means unresolved. Record who will follow up and what they should do.
 
 <a id="routing"></a>
 
-## Stable routing and explicit actions
+## Commands and roles
 
-| Command | Declared role |
+A role describes the type of task. The table shows the assignments in [model-routing.json](../model-routing.json).
+
+| Command | Role |
 |---|---|
 | `speckit.specify` | `frontier-reasoning` |
 | `speckit.clarify` | `frontier-reasoning` |
@@ -78,28 +85,21 @@ Where the existing contract uses these values: Applicable means relevant, not pa
 | `speckit.autonomous-stop` | `script-only` |
 | `speckit.autonomous-resume` | `frontier-reasoning` |
 
-Roles describe tasks, not a model name or quality guarantee. Read the actual model-routing.json contract; generic examples such as coding-review do not override a stronger command requirement. The existing autonomous runner retains the strongest overlapping role, independently of installation priority. Merely installing a role contract does not switch a live chat or configure personal profiles.
-
-A model-free script check and an agent assessment are different activities. Model calls, including model-access preflights, can consume quota even when they are read-only. No probe or provider switch is authorized by this documentation. No new dynamic-routing implementation is included.
-
-New runs use state 1.2. For each feature identify affected instructions during planning.
-[Review them again against the final changes](documentation-impact.md), including
-local work without a commit. Missing or stale evidence blocks completion.
-The earlier 0.4.6 and Parallel 0.2.8 combination is historical.
+`script-only` means a script handles the task without a model. Installation leaves the model unchanged. Where roles overlap, the autonomous workflow uses the strongest required role. Priority orders templates. Even an access check can use quota and needs separate approval.
 
 <a id="help"></a>
 
-## Troubleshooting and safe next action
+## Troubleshooting
 
 Stop for missing profiles, review drift or missing delivery authority. A blocked run does not justify bypass or an alternative model choice.
 
-If a command or template is missing, inspect preset info and the manifest below. Check the documented minimum tools and enabled installation. Resolve ambiguity with the maintainer; do not change policy, disable validators or claim an unperformed test. A safety blocker remains a blocker.
+If a command is missing, compare the installed version with the package details. Ask your mentor if unsure. Keep the checks enabled.
 
-This language/accessibility pass targets CEFR B2 and applicable WCAG 2.2 AA. Static tests do not certify that target. Screen-reader, Braille and representative-user tests not actually performed remain unverified.
+The goals are clear language at CEFR B2 and the applicable WCAG 2.2 AA criteria. Check keyboard navigation and screen reader output. List any tests you could not perform.
 
 <a id="references"></a>
 
-## Templates and deeper reference
+## Sources and templates
 
 - [`autonomous-runbook-template`](../templates/autonomous-runbook-template.md)
 - [`autonomous-run-evidence-template`](../templates/autonomous-run-evidence-template.md)

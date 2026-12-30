@@ -1,14 +1,17 @@
 {
   "schemaVersion": "1.2",
-  "feature": "preset-field-evidence",
+  "feature": "preset-learner-documentation",
   "entries": [
     {
       "changeId": "CHG001",
-      "scope": "Explain use and field evidence in the README",
+      "scope": "Refresh learner paths for the current package",
       "decision": "UpdateRequired",
-      "rationale": "Readers need to distinguish installation from observed results and untested behavior.",
+      "rationale": "Readers need instructions for the current release.",
       "documents": [
-        "README.md"
+        "README.EN.md",
+        "README.md",
+        "docs/user-guide.EN.md",
+        "docs/user-guide.md"
       ],
       "owner": "Maintainer",
       "audiences": [
@@ -17,13 +20,17 @@
         "Contributors"
       ],
       "readerPaths": [
-        "README.md -> Practical use and field testing -> pinned evidence"
+        "README.md -> docs/user-guide.md",
+        "README.EN.md -> docs/user-guide.EN.md"
       ],
       "canonicalSource": "README.md",
-      "navigationImpact": "New bilingual section with commit-specific links.",
+      "navigationImpact": "Check the paired learner guides.",
       "documentClass": "ActiveSemantic",
       "languageStrategy": "German first, equivalent English text.",
-      "languagePartners": [],
+      "languagePartners": [
+        "README.EN.md",
+        "docs/user-guide.EN.md"
+      ],
       "platformAndExampleProof": "macOS documentation checks. No new runtime or assistive technology test.",
       "distributionClass": "sourceOnly",
       "homeSyncRequired": false,
@@ -32,22 +39,53 @@
       "criticality": "Usage",
       "reevaluationTrigger": "Package, linked examples or supporting evidence change.",
       "planningReview": "Check README entry points, guides, package versions and the scope of examples.",
-      "finalReview": "Checked both language blocks, evidence links and limits against the pinned reports and registry data.",
+      "finalReview": "Rechecked the bilingual reader paths, release references and examples after integrating the field report links from main. The field evidence retains its original scope.",
       "affectedDocuments": [
-        "README.md"
+        "README.EN.md",
+        "README.md",
+        "docs/user-guide.EN.md",
+        "docs/user-guide.md"
       ],
       "reviewedDocuments": [
-        "README.md"
+        "README.EN.md",
+        "README.md",
+        "docs/user-guide.EN.md",
+        "docs/user-guide.md"
       ],
       "validationResults": [
-        "PASS Checked both language blocks, evidence links and limits against the pinned reports and registry data."
+        "PASS Reviewed the two introductions, installation links and example versions against preset.yml."
       ],
-      "exampleVerification": "Checked both language blocks, evidence links and limits against the pinned reports and registry data.",
-      "languageParity": "Reviewed the German and English claims together. Manual accessibility acceptance remains open."
+      "exampleVerification": "Reviewed the two introductions, installation links and example versions against preset.yml.",
+      "languageParity": "Reviewed the German and English claims together. Manual accessibility acceptance remains open.",
+      "exampleChecks": [
+        {
+          "document": "docs/user-guide.md",
+          "contains": [
+            "specify preset info autonomous-run-governance",
+            "specify preset resolve ",
+            "v0.7.0"
+          ],
+          "workingDirectory": ".",
+          "file": "preset.yml"
+        },
+        {
+          "document": "docs/user-guide.EN.md",
+          "contains": [
+            "specify preset info autonomous-run-governance",
+            "specify preset resolve ",
+            "v0.7.0"
+          ],
+          "workingDirectory": ".",
+          "file": "preset.yml"
+        }
+      ]
     }
   ],
   "changedPaths": [
-    "README.md"
+    "README.EN.md",
+    "README.md",
+    "docs/user-guide.EN.md",
+    "docs/user-guide.md"
   ],
-  "changeSetSha256": "5f36a7966729d279547c2c6b0f2c0c2982a4ebd1fcd5f5ab2480bf5c1abee2e3"
+  "changeSetSha256": "6f1d0290ef7fa47c7d2088bf97f6945c305a421da8d1037a7e1863e64d74e86c"
 }
