@@ -1,6 +1,6 @@
 # Versionierung und Kompatibilitaet / Versioning and Compatibility
 
-<!-- current-package: 0.7.0 -->
+<!-- current-package: 0.7.1 -->
 
 Ab 0.7.0 benötigen neue Läufe den [Dokumentationsnachweis](documentation-impact.md)
 und Zustand 1.2 mit unabhängigem Ausgangscommit. 1.0 und 1.1 bleiben ohne

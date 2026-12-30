@@ -1,10 +1,10 @@
 # Autonomous Run Governance – Anleitung
 
-<!-- current-package: 0.7.0 -->
+<!-- current-package: 0.7.1 -->
 
 [English](user-guide.EN.md) · [Technische Referenz](../README.md)
 
-**v0.7.0** · [Veröffentlichung](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases/tag/v0.7.0) · [Versionshinweise v0.7.0](release-0.7.0-validation.md) · [Früherer Nachweis v0.4.6](release-0.4.6-validation.md)
+**v0.7.1** · [Veröffentlichung](https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/releases) · [Versionshinweise v0.7.1](release-0.7.1-validation.md) · [Früherer Nachweis v0.4.6](release-0.4.6-validation.md)
 
 [Start](#start) · [Beispiel](#example) · [Begriffe](#terms) · [Rollen](#routing) · [Fehlerhilfe](#help) · [Quellen](#references)
 
@@ -27,7 +27,7 @@ specify preset info autonomous-run-governance
 specify preset resolve autonomous-runbook-template
 ~~~
 
-`info` soll `autonomous-run-governance` in Version v0.7.0 zeigen. `resolve` zeigt, aus welcher Quelle die Vorlage stammt. Prüfe diese Quelle vor der Nutzung. Bei Abweichungen kläre zuerst das Projektprofil.
+`info` soll `autonomous-run-governance` in Version v0.7.1 zeigen. `resolve` zeigt, aus welcher Quelle die Vorlage stammt. Prüfe diese Quelle vor der Nutzung. Bei Abweichungen kläre zuerst das Projektprofil.
 
 <a id="example"></a>
 

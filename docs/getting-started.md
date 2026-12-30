@@ -23,7 +23,7 @@ Vor dem ersten Lauf muessen folgende Bedingungen erfuellt sein:
 Erst nach Prüfung von Release und Archiv installieren.
 
 ```bash
-specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.0.zip --priority 70
+specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.1.zip --priority 70
 ```
 
 Lokaler Entwicklungsstand:
@@ -41,7 +41,7 @@ specify preset resolve autonomous-run-state-template
 specify preset resolve autonomous-run-readiness-checklist-template
 ```
 
-Erwartet werden Version `0.7.0`, Prioritaet `70` und genau ein Beitrag je
+Erwartet werden Version `0.7.1`, Prioritaet `70` und genau ein Beitrag je
 autonomem Befehl.
 
 ### Readiness vor dem Start
@@ -111,7 +111,7 @@ Before the first run:
 Install only after verifying release and archive.
 
 ```bash
-specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.0.zip --priority 70
+specify preset add --from https://github.com/hindermath/spec-kit-preset-autonomous-run-governance/archive/refs/tags/v0.7.1.zip --priority 70
 ```
 
 Development checkout:
@@ -129,7 +129,7 @@ specify preset resolve autonomous-run-state-template
 specify preset resolve autonomous-run-readiness-checklist-template
 ```
 
-Expect version `0.7.0`, priority `70`, and one contribution for each autonomous
+Expect version `0.7.1`, priority `70`, and one contribution for each autonomous
 command.
 
 ### Readiness questions
